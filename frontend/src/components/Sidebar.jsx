@@ -10,7 +10,7 @@ export default function Sidebar() {
 
   const handleLogout = async () => {
     const confirmed = await confirmAction("Are you sure you want to logout?");
-    if(!confirmed){
+    if(confirmed){
       logout();
       navigate("/login");
     }

@@ -14,66 +14,69 @@ export default function NewProjectModal({ isOpen, onClose, onProjectCreated, pro
 
     const { user } = useAuth();
 
-   useEffect(() => {
-    const fetchUsers = async () => {
-      try {
-        const res = await api.get("/users");
+    useEffect(() => {
+        const fetchUsers = async () => {
+            try {
+                const res = await api.get("/users");
 
-        console.log(res.data);
-        setUsers(res.data)
-      }catch (error) {
-        console.log("Error fetching data");
-        console.log(error);
-        toast.success("Project created successfully!");
-        onProjectCreated();
-        onClose();
-      }
-      finally {
-        setLoading(false)
-      }
-    }
-    fetchUsers();
-  }, [])
+                console.log(res.data);
+                setUsers(res.data)
+            } catch (error) {
+                console.log("Error fetching data");
+                console.log(error);
+                toast.success("Project created successfully!");
+                onProjectCreated();
+                onClose();
+            }
+            finally {
+                setLoading(false)
+            }
+        }
+        fetchUsers();
+    }, [])
 
-  useEffect(() => {
-  if (project) {
-    setName(project.name);
-    setDescription(project.description);
-    setStatus(project.status);
-    setDuedate(project.dueDate?.slice(0, 10));
-  } else {
-    setName("");
-    setDescription("");
-    setStatus("active");
-    setDuedate("");
-  }
-}, [project, isOpen]);
+    useEffect(() => {
+        if (project) {
+            setName(project.name);
+            setDescription(project.description);
+            setStatus(project.status);
+            setDuedate(project.dueDate?.slice(0, 10));
+        } else {
+            setName("");
+            setDescription("");
+            setStatus("active");
+            setDuedate("");
+        }
+    }, [project, isOpen]);
 
     const handleSubmit = async (e) => {
-        e.preventDefault();
-        if (!name.trim() || !description.trim() || !status.trim() || !duedate.trim()) {
-            toast.error("Please fill all fields");
-            return;
-        }
-
-        try {
-            setLoading(true);
-
-            const res = await api.post("/projects", {
-                name,
-                description,
-                status,
-                dueDate: duedate,
-                owner: user._id
-            });
-            toast.success("Project created successfully!");
-            onClose(); // modal close
-        } catch (err) {
-            toast.error(err.response?.data?.message || "Failed to create project");
-        } finally {
-            setLoading(false);
-        }
+    e.preventDefault();
+    if (!name.trim() || !description.trim() || !status.trim() || !duedate.trim()) {
+        toast.error("Please fill all fields");
+        return;
     }
+
+    try {
+        setLoading(true);
+
+        if (project) {
+            // edit mode
+            await api.put(`/projects/${project._id}`, { name, description, status, dueDate: duedate });
+            toast.success("Project updated successfully!");
+        } else {
+            // create mode
+            await api.post("/projects", { name, description, status, dueDate: duedate, owner: user._id });
+            toast.success("Project created successfully!");
+        }
+
+        onProjectCreated();
+        onClose();
+    } catch (err) {
+        toast.error(err.response?.data?.message || "Failed to create project");
+    } finally {
+        setLoading(false);
+    }
+}
     return (
         <>
             {isOpen && (
@@ -118,13 +121,13 @@ export default function NewProjectModal({ isOpen, onClose, onProjectCreated, pro
                                     </div>
                                 </div>
                                 <div className="flex flex-col">
-                                <label className="text-xs mb-1">Add Members</label>
-                                <select className="w-full border p-2 rounded bg-background text-foreground">
-                                    <option value="">Select member...</option>
-                                    {users.map((u) => (
-                                    <option key={u._id} value={u._id}>{u.name}</option>
-                                    ))}
-                                </select>
+                                    <label className="text-xs mb-1">Add Members</label>
+                                    <select className="w-full border p-2 rounded bg-background text-foreground">
+                                        <option value="">Select member...</option>
+                                        {users.map((u) => (
+                                            <option key={u._id} value={u._id}>{u.name}</option>
+                                        ))}
+                                    </select>
                                 </div>
                                 <div className="flex gap-3 justify-end">
                                     <button onClick={() => onClose(false)} className="px-4 py-2 border rounded hover:bg-accent cursor-pointer">Cancel</button>

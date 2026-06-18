@@ -49,7 +49,7 @@ export default function DashboardPage() {
   }, []);
 
   return (
-    <Layout onProjectCreated={fetchProjects} setIsOpenModal={setIsOpenModal}>
+    <Layout onProjectCreated={fetchProjects} setIsOpenModal={setIsOpenModal} title="Dashboard">
       {openId && (
       <div className="fixed inset-0 z-10" onClick={() => setOpenId(null)} />
     )}
@@ -87,7 +87,7 @@ export default function DashboardPage() {
         ) : (
           <div className="grid grid-cols-3 gap-4">
             {/* ek project card */}
-            {projects.map((project) => (
+            {projects.filter(p => p.status === "active").map((project) => (
               <div key={project._id} className="border rounded-md p-4 bg-card relative">
                 <div className="flex justify-between items-center">
                   <h3 className="font-semibold">{project.name}</h3>
@@ -187,7 +187,7 @@ export default function DashboardPage() {
       </div>
       <NewProjectModal 
         isOpen={isOpenModal}
-        onClose={() => { setIsOpenModal(false); setSelectedProject(null); }}
+        onClose={() => { setIsOpenModal(false); setSelectedProject(null); setOpenId(null);  }}
         onProjectCreated={fetchProjects}
         project={selectedProject}
       />
