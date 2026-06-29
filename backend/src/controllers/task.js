@@ -2,7 +2,7 @@ import Task from "../models/Task.js";
 
 export async function getAllTask(req, res) {
     try {
-        const task = await Task.find({ project: req.query.projectId });
+        const task = await Task.find({ project: req.query.projectId }).populate("project", "name");
         res.status(200).json(task)
     }   catch (error) {
         console.log("Error in getAllTask controller", error);
@@ -14,6 +14,9 @@ export async function getAllTask(req, res) {
 export async function getTaskById(req, res) {
     try {
         const task = await Task.findById(req.params.id)
+        .populate("assignedTo", "name email")
+        .populate("comments.user", "name")
+        .populate("activity.user", "name")
         if(!task) return res.status(404).json({message: "task not found!"})
         res.json(task)
     }catch (error) {
@@ -21,7 +24,28 @@ export async function getTaskById(req, res) {
 
         res.status(500).json({message: "Internal server error"})
     }
-}   
+}
+
+export async function addComment(req, res) {
+    try {
+        console.log("addComment called", req.params.id, req.body);
+        const { text } = req.body;
+        const task = await Task.findById(req.params.id);
+        if (!task) return res.status(404).json({ message: "Task not found" });
+
+        task.comments.push({ user: req.user.id, text });
+        task.activity.push({ user: req.user.id, action: "Added a comment" });
+        await task.save();
+
+        const updated = await Task.findById(req.params.id)
+            .populate("comments.user", "name")
+            .populate("activity.user", "name");
+        res.status(201).json(updated);
+    } catch (error) {
+        console.log("addComment error:", error); // ← yeh add karo
+        res.status(500).json({ message: "Internal server error" });
+    }
+}
 
 export async function createTask (req, res) {
     try {
@@ -34,7 +58,8 @@ export async function createTask (req, res) {
       assignedTo: assignedTo,
       status,
       priority,
-      dueDate
+      dueDate,
+      activity: [{ user: req.user._id, action: "Task created" }]
     });
 
     const savedTask = await task.save();

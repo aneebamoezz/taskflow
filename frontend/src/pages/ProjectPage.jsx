@@ -5,16 +5,19 @@ import { confirmAction } from '@/utils/alert';
 import { MoreVertical, SearchIcon } from 'lucide-react';
 import React, { useEffect, useState } from 'react'
 import toast from 'react-hot-toast';
+import { useNavigate } from 'react-router-dom';
 
 export default function ProjectPage() {
 
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(false);
   const [openId, setOpenId] = useState(null);
-  const [activeFilter, setActiveFilter] = useState("all");
-  const [searchQuery, setSerachQuery] = useState("");
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all")
   const [selectedProject, setSelectedProject] = useState(null);
   const [isOpenModal, setIsOpenModal] = useState(false);
+
+  const navigate = useNavigate();
 
   const fetchProjects = async () => {
     try {
@@ -46,24 +49,32 @@ export default function ProjectPage() {
     }
   }
 
+  const filteredProjects = projects.filter(project => {
+    const matchSearch = project.name.toLowerCase().includes(search.toLowerCase());
+    const matchFilter = filter === "all" ? true : project.status === filter;
+    return matchSearch && matchFilter;
+  });
+
   useEffect(() => {
     fetchProjects();
   }, []);
 
   return (
-    <Layout onProjectCreated={fetchProjects} setIsOpenModal={setIsOpenModal} title="Projects">
+    <Layout onProjectCreated={fetchProjects} setIsOpenModal={setIsOpenModal} title="Projects" actionButton={<button className="bg-primary text-primary-foreground px-4 py-2 rounded-md cursor-pointer" onClick={() => setIsOpenModal(true)}>+ New Project</button>}>
       {openId && (
         <div className="fixed inset-0 z-10" onClick={() => setOpenId(null)} />
       )}
-      <div className='flex gap-3 items-center'>
-        <div className='flex items-center'>
-          <input type="search" placeholder='Search project' className='border rounded-lg px-3 py-1 text-sm' onChange={(e) => setSerachQuery(e.target.value)} />
-          <SearchIcon size={16} className=' -ml-6' />
-        </div>
-        <button className='text-sm py-1 border rounded-lg px-2 cursor-pointer' onClick={() => setActiveFilter("all")}>All</button>
-        <button className='text-sm py-1 border rounded-lg px-2 cursor-pointer' onClick={() => setActiveFilter("active")}>Active</button>
-        <button className='text-sm py-1 border rounded-lg px-2 cursor-pointer' onClick={() => setActiveFilter("review")}>In Review</button>
-        <button className='text-sm py-1 border rounded-lg px-2 cursor-pointer' onClick={() => setActiveFilter("done")}>Completed</button>
+      <div className="flex items center gap-2 mb-4">
+        <input type="search" placeholder='Search project' value={search}
+          className="border rounded-md px-3 py-1.5 text-sm w-40"
+          onChange={(e) => setSearch(e.target.value)} />
+        {["all", "active", "review", "done"].map((f) => (
+          <button key={f} onClick={() => setFilter(f)}
+            className={`px-3 py-1.5 text-sm rounded-md border ${filter === f ? "bg-primary text-primary-foreground" : "hover:bg-accent cursor-pointer"}`}
+          >
+            {f === "all" ? "All" : f === "active" ? "Active" : f === "review" ? "In Review" : f === "done" ? "Completed" : "  "}
+          </button>
+        ))}
       </div>
       {/* Active Projects */}
       <div className="mt-6">
@@ -75,11 +86,8 @@ export default function ProjectPage() {
         ) : (
           <div className="grid grid-cols-3 gap-4">
             {/* ek project card */}
-            {projects.filter((project) =>
-              activeFilter === "all" ? true : project.status === activeFilter
-                && project.name.toLowerCase().includes(searchQuery.toLocaleLowerCase())
-            ).map((project) => (
-              <div key={project._id} className="border rounded-md p-4 bg-card relative">
+            {filteredProjects.map((project) => (
+              <div key={project._id} onClick={() => navigate(`/projects/${project._id}/tasks`)} className="border rounded-md p-4 bg-card relative">
                 <div className="flex justify-between items-center">
                   <h3 className="font-semibold">{project.name}</h3>
                   <div className="flex items-center gap-2">
@@ -100,7 +108,7 @@ export default function ProjectPage() {
 
                     {openId === project._id && (
                       <div className='absolute right-0 top-8 bg-card border rounded-md shadow-md z-20 w-32'>
-                        <button onClick={() => { setSelectedProject(project); setIsOpenModal(true); setOpenId(null);}} className='w-full text-left px-3 py-2 text-sm hover:bg-accent'>Edit</button>
+                        <button onClick={() => { setSelectedProject(project); setIsOpenModal(true); setOpenId(null); }} className='w-full text-left px-3 py-2 text-sm hover:bg-accent'>Edit</button>
                         <button onClick={(e) => handleDelete(e, project._id)}
                           className='w-full text-left px-3 py-2 text-sm text-red-500 hover:bg-accent'>Delete</button>
                       </div>

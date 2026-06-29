@@ -1,12 +1,12 @@
 import { useTheme } from '../context/ThemeContext'
 import React from 'react'
 
-export default function Header({ onProjectCreated, setIsOpenModal, title }) {
+export default function Header({ onProjectCreated, setIsOpenModal, title, actionButton, viewToggle }) {
   const { theme, toggleTheme } = useTheme();
 
   return (
-    <div className='flex justify-between items-center p-4 border-b'>
-      <h1 className='text-2xl font-bold'>{title}</h1>
+    <div className='flex justify-between items-center px-4 border-b'>
+      <h1 className='text-=xl font-medium'>{title}</h1>
       <div className='items-center flex gap-2'>
         <button
           onClick={toggleTheme}
@@ -24,9 +24,17 @@ export default function Header({ onProjectCreated, setIsOpenModal, title }) {
             {theme === "dark" ? "🌙" : "☀️"}
           </span>
         </button>
-        <button onClick={() => setIsOpenModal(true)} className='bg-primary text-primary-foreground px-4 py-2 rounded-md cursor-po'>
-          + New Project
-        </button>
+
+        {viewToggle}
+        {/* actionButton jo bhi page pass kare */}
+        {actionButton}
+        
+        {/* New Project button sirf tab jab actionButton nahi */}
+        {!actionButton && (
+          <button onClick={() => setIsOpenModal(true)} className='bg-primary text-sm m-2 p-2 text-primary-foreground rounded-md cursor-pointer'>
+            Add Project
+          </button>
+        )}
       </div>
     </div>
   )

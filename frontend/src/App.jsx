@@ -5,6 +5,7 @@ import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import DashboardPage from './pages/DashboardPage'
 import ProjectPage from './pages/ProjectPage'
+import TaskPage from './pages/TaskPage'
 
 
 const ProtectedRoute = ({ children }) => {
@@ -36,6 +37,22 @@ function App() {
               </ProtectedRoute>
             }
           />
+          {/* <Route 
+            path="/tasks"
+            element={
+              <ProtectedRoute>
+                <TaskPage />
+              </ProtectedRoute>
+            }
+          /> */}
+          <Route 
+              path="/projects/:projectId/tasks" 
+              element={
+                <ProtectedRoute>
+                  <TaskPage />
+                </ProtectedRoute>
+              } 
+            />
           <Route path="*" element={<Navigate to="/login" />} />
         </Routes>
       </BrowserRouter>

@@ -1,5 +1,28 @@
 import mongoose from "mongoose";
 
+const commentSchema = new mongoose.Schema({
+    user: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true
+    },
+    text: {
+        type: String,
+        required: true
+    }
+}, { timestamps: true });
+
+const activitySchema = new mongoose.Schema({
+    user: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User"
+    },
+    action: {
+        type: String,
+        required: true
+    }
+}, { timestamps: true });
+
 const taskSchema = new mongoose.Schema(
     {
         title: {
@@ -18,7 +41,6 @@ const taskSchema = new mongoose.Schema(
         assignedTo: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",
-        required: true
         },
         status: {
             type: String,
@@ -33,6 +55,8 @@ const taskSchema = new mongoose.Schema(
         dueDate: {
             type: Date,
         },
+        comments: [commentSchema],
+        activity: [activitySchema]
     },
     { timestamps: true }
 )
