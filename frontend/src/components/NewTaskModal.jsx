@@ -7,12 +7,21 @@ import toast from 'react-hot-toast';
 export default function NewTaskModal({ isOpen, onClose, onTaskCreated, project }) {
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
-    const [priority, setPriority] = useState("active");
+    const [priority, setPriority] = useState("high");
     const [duedate, setDuedate] = useState("");
     const [loading, setLoading] = useState(false);
     const [users, setUsers] = useState([]);
+    const [assignedTo, setAssignedTo] = useState("");
    
     const { user } = useAuth();
+
+    useEffect(() => {
+       const fetchUsers = async () => {
+        const res = await api.get("/auth/users")
+        setUsers(res.data);
+       };
+       fetchUsers();
+    }, []);
 
 
     const handleSubmit = async (e) => {
@@ -23,7 +32,7 @@ export default function NewTaskModal({ isOpen, onClose, onTaskCreated, project }
     }
     try {
         setLoading(true);
-        await api.post("/tasks", { title, description, priority, dueDate: duedate, project: project._id });
+        await api.post("/tasks", { title, description, priority, dueDate: duedate, project: project._id, assignedTo });
         toast.success("Task created successfully!");
         onTaskCreated();
         onClose();
@@ -36,21 +45,31 @@ export default function NewTaskModal({ isOpen, onClose, onTaskCreated, project }
     return (
         <>
             {isOpen && (
-                <div onClick={onClose} className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-                    <div onClick={(e) => e.stopPropagation()} className="bg-card text-card-foreground p-6 rounded-xl w-full max-w-md">
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                    <div className="bg-card text-card-foreground p-6 rounded-xl w-full max-w-8/12">
                         <form onSubmit={handleSubmit}>
                             <div className="flex justify-between items-center mb-4">
                                 <div className='flex flex-col'>
-                                    <h2 className="text-xl font-bold gap-2">Create new task</h2>
-                                    <span className='text-xs'>TASK DETAILS</span>
+                                    <h2 className="text-xl font-bold gap-2">Create new work item</h2>
                                 </div>
-                                <button onClick={() => onClose(false)} className="text-muted-foreground hover:text-foreground cursor-pointer">✕</button>
+                                {/* <button onClick={() => onClose(false)} className="text-muted-foreground hover:text-foreground cursor-pointer">✕</button> */}
                             </div>
                             <div className="space-y-4">
-                                <label className='text-xs'>Task title <span>*</span></label>
-                                <input type="text" placeholder="Project name" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full border p-2 rounded bg-background text-foreground placeholder:text-muted-foreground" />
-                                <label className='text-xs'>Description <span>*</span></label>
-                                <textarea placeholder="Description" value={description} onChange={(e) => setDescription(e.target.value)} className="w-full border p-2 rounded bg-background text-foreground placeholder:text-muted-foreground" rows={3} />
+                                <input type="text" placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full border p-2 rounded bg-background text-foreground placeholder:text-muted-foreground" />
+                                <div className='flex flex-col'>
+                                <textarea 
+                                    value={description} 
+                                    onChange={(e) => setDescription(e.target.value)}
+                                    onInput={(e) => {
+                                        e.target.style.height = 'auto';
+                                        e.target.style.height = e.target.scrollHeight + 'px';
+                                    }}
+                                    placeholder="Description"
+                                    className="w-full border p-2 rounded bg-background text-foreground placeholder:text-muted-foreground text-sm resize-none overflow-y-hidden" 
+                                    rows={4}
+                                />
+                                </div>
+                                {/* <textarea placeholder="Description" value={description} onChange={(e) => setDescription(e.target.value)} className="w-full border p-2 rounded bg-background text-foreground placeholder:text-muted-foreground" rows={3} /> */}
                                 <div className="flex gap-3">
                                     <div className="flex-1 flex flex-col">
                                         <label className="text-xs mb-1">
@@ -77,7 +96,7 @@ export default function NewTaskModal({ isOpen, onClose, onTaskCreated, project }
                                 </div>
                                 <div className="flex flex-col">
                                     <label className="text-xs mb-1">Add Members</label>
-                                    <select className="w-full border p-2 rounded bg-background text-foreground">
+                                    <select onChange={(e) => setAssignedTo(e.target.value)} className="w-full border p-2 rounded bg-background text-foreground">
                                         <option value="">Select member...</option>
                                         {users.map((u) => (
                                             <option key={u._id} value={u._id}>{u.name}</option>
@@ -85,8 +104,8 @@ export default function NewTaskModal({ isOpen, onClose, onTaskCreated, project }
                                     </select>
                                 </div>
                                 <div className="flex gap-3 justify-end">
-                                    <button onClick={() => onClose(false)} className="px-4 py-2 border rounded hover:bg-accent cursor-pointer">Cancel</button>
-                                    <button className="px-4 py-2 bg-primary text-primary-foreground rounded cursor-pointer">Create Task</button>
+                                    <button onClick={() => onClose(false)} className="text-sm p-0.5 border rounded hover:bg-accent cursor-pointer">Discard</button>
+                                    <button className="text-sm bg-primary p-0.5 text-primary-foreground rounded cursor-pointer">Save</button>
                                 </div>
                             </div>
                         </form>

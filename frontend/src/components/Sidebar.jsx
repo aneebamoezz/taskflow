@@ -1,18 +1,21 @@
 import api from '@/api/axios';
 import { useAuth } from '@/context/AuthContext'
 import { confirmAction } from '@/utils/alert';
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDown, ChevronRight, Plus, LayoutDashboard, FolderKanban, Users, Settings, LogOut } from 'lucide-react'
 
 export default function Sidebar() {
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   const [projects, setProjects] = useState([]);
   const [projectsOpen, setProjectsOpen] = useState(true);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+
+  const profileRef = useRef(null);
 
   useEffect(() => {
     const fetchProjects = async () => {
@@ -24,6 +27,17 @@ export default function Sidebar() {
       }
     }
     fetchProjects();
+  }, []);
+
+  // Click outside se dropdown band karo
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (profileRef.current && !profileRef.current.contains(e.target)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   const handleLogout = async () => {
@@ -130,25 +144,51 @@ export default function Sidebar() {
           Team
         </NavLink>
 
-        {/* Settings */}
-        <NavLink to="/settings" className={({ isActive }) =>
-          `flex items-center gap-2 px-3 py-2 rounded-md text-sm ${isActive ? "bg-primary text-primary-foreground" : "hover:bg-accent"}`
-        }>
-          <Settings size={15} />
-          Settings
-        </NavLink>
-
       </nav>
 
-      {/* Logout */}
-      <div className="p-2 border-t">
+      {/* Profile dropdown — Settings + Logout ki jagah */}
+      <div className="p-2 border-t relative" ref={profileRef}>
         <button
-          onClick={handleLogout}
-          className="flex items-center gap-2 w-full px-3 py-2 rounded-md hover:bg-accent text-muted-foreground text-sm"
+          onClick={() => setProfileMenuOpen(!profileMenuOpen)}
+          className="flex items-center gap-2 w-full px-2 py-2 rounded-md hover:bg-accent"
         >
-          <LogOut size={15} />
-          Logout
+          <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-xs font-bold overflow-hidden shrink-0">
+            {user?.avatar ? (
+              <img src={user.avatar} alt="avatar" className="w-full h-full object-cover" />
+            ) : (
+              user?.name?.charAt(0).toUpperCase()
+            )}
+          </div>
+          <div className="flex-1 text-left overflow-hidden">
+            <p className="text-sm font-medium truncate">{user?.name}</p>
+            <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+          </div>
+          <ChevronDown
+            size={15}
+            className={`text-muted-foreground shrink-0 transition-transform ${profileMenuOpen ? "rotate-180" : ""}`}
+          />
         </button>
+
+        {/* Dropdown menu */}
+        {profileMenuOpen && (
+          <div className="absolute bottom-full left-2 right-2 mb-1 bg-card border rounded-md shadow-md overflow-hidden">
+            <NavLink
+              to="/settings"
+              onClick={() => setProfileMenuOpen(false)}
+              className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-accent"
+            >
+              <Settings size={15} />
+              Settings
+            </NavLink>
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2 w-full px-3 py-2 text-sm hover:bg-accent text-red-500"
+            >
+              <LogOut size={15} />
+              Sign out
+            </button>
+          </div>
+        )}
       </div>
 
     </div>

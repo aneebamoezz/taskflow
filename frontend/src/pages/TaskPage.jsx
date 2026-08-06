@@ -1,12 +1,12 @@
 import api from "@/api/axios";
-import Layout from "@/components/Layout";
 import NewTaskModal from "@/components/NewTaskModal";
 import TaskDetailModal from "@/components/TaskDetailModal";
 import { LayoutGrid, List } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useOutletContext, useParams } from "react-router-dom";
 
 export default function TaskPage() {
+  const { setHeaderConfig } = useOutletContext();
   const [tasks, setTasks] = useState([]);
   const [view, setView] = useState("kanban");
   const [showModal, setShowModal] = useState(false);
@@ -22,22 +22,19 @@ export default function TaskPage() {
 
   useEffect(() => { fetchTasks(); }, [projectId]);
 
-  
-const filterTasks = tasks.filter(task => {
-  const matchSearch = task.title.toLowerCase().includes(search.toLowerCase());
-  const matchFilter = 
-    filter === "all" ? true :
-    filter === "high" ? task.priority === "high" : 
-    filter === "today" ? new Date(task.dueDate).toDateString() === new Date().toDateString() : true;
-    return matchSearch && matchFilter;
-});
-
+  const filterTasks = tasks.filter(task => {
+    const matchSearch = task.title.toLowerCase().includes(search.toLowerCase());
+    const matchFilter = 
+      filter === "all" ? true :
+      filter === "high" ? task.priority === "high" : 
+      filter === "today" ? new Date(task.dueDate).toDateString() === new Date().toDateString() : true;
+      return matchSearch && matchFilter;
+  });
 
   const todo = filterTasks.filter(t => t.status === "todo");
   const inProgress = filterTasks.filter(t => t.status === "inprogress");
   const completed = filterTasks.filter(t => t.status === "done");
 
-  // Task card — reusable
   const TaskCard = ({ task }) => (
     <div onClick={() => setSelectedTask(task)} className="border rounded-md p-4 bg-card my-2 relative">
       <div className="flex justify-between items-center">
@@ -54,40 +51,51 @@ const filterTasks = tasks.filter(task => {
       <div className="bg-gray-200 rounded-full h-2 mt-3">
         <div className="bg-green-500 h-2 rounded-full w-1/4"></div>
       </div>
-      <p className="text-sm text-muted-foreground mt-2">
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-muted-foreground mt-2">
         {task.dueDate ? `Due ${new Date(task.dueDate).toLocaleDateString()}` : "No due date"}
       </p>
+      <button 
+        onClick={() => setSelectedTask(task)}
+        className='text-xs text-primary mt-2 hover:underline cursor-pointer'
+      >
+        View detail →
+      </button>
+      </div>
     </div>
   );
 
-const viewToggle = (
-  <div className="flex border rounded-md overflow-hidden">
-    <button
-      onClick={() => setView("kanban")}
-      className={`px-3 py-1.5 ${view === "kanban" ? "bg-primary text-primary-foreground" : "hover:bg-accent"}`}
-    >
-      <LayoutGrid size={16} />
-    </button>
-    <button
-      onClick={() => setView("list")}
-      className={`px-3 py-1.5 ${view === "list" ? "bg-primary text-primary-foreground" : "hover:bg-accent"}`}
-    >
-      <List size={16} />
-    </button>
-  </div>
-);
+  const viewToggle = (
+    <div className="flex border rounded-md overflow-hidden">
+      <button
+        onClick={() => setView("kanban")}
+        className={`px-3 py-1.5 ${view === "kanban" ? "bg-primary text-primary-foreground" : "hover:bg-accent"}`}
+      >
+        <LayoutGrid size={16} />
+      </button>
+      <button
+        onClick={() => setView("list")}
+        className={`px-3 py-1.5 ${view === "list" ? "bg-primary text-primary-foreground" : "hover:bg-accent"}`}
+      >
+        <List size={16} />
+      </button>
+    </div>
+  );
 
-  return (
-    <Layout  
-      title="My Tasks" 
-      viewToggle={viewToggle}
-      actionButton={
-        <button onClick={() => setShowModal(true)} className=" border rounded-md overflow-hidden bg-primary text-primary-foreground cursor-pointer px-3 py-1.5 text-sm m-2">
+  useEffect(() => {
+    setHeaderConfig({
+      title: "My Tasks",
+      viewToggle: viewToggle,
+      actionButton: (
+        <button onClick={() => setShowModal(true)} className="border rounded-md overflow-hidden bg-primary text-primary-foreground cursor-pointer px-3 py-1.5 text-sm m-2">
           + Add task
         </button>
-      }
-    >
-      {/*filter bar*/}
+      )
+    });
+  }, [view]);
+
+  return (
+    <>
       <div className="flex items center gap-2 mb-4">
         <input type="text" placeholder="Search..." 
         value={search}
@@ -102,10 +110,9 @@ const viewToggle = (
           </button>
         ))}
       </div>
-      {/* Kanban view */}
+
       {view === "kanban" && (
         <div className="grid grid-cols-3 gap-4">
-          {/* To do */}
           <div className="bg-gray-100 rounded-lg p-3 min-h-[400px]">
             <div className="flex items-center gap-2 mb-3">
               <span className="w-2 h-2 rounded-full bg-gray-400"></span>
@@ -118,7 +125,6 @@ const viewToggle = (
             </button>
           </div>
 
-          {/* In Progress */}
           <div className="bg-gray-100 rounded-lg p-3 min-h-[400px]">
             <div className="flex items-center gap-2 mb-3">
               <span className="w-2 h-2 rounded-full bg-yellow-400"></span>
@@ -131,7 +137,6 @@ const viewToggle = (
             </button>
           </div>
 
-          {/* Completed */}
           <div className="bg-gray-100 rounded-lg p-3 min-h-[400px]">
             <div className="flex items-center gap-2 mb-3">
               <span className="w-2 h-2 rounded-full bg-green-500"></span>
@@ -146,7 +151,6 @@ const viewToggle = (
         </div>
       )}
 
-      {/* List view */}
       {view === "list" && (
         <div className="flex flex-col gap-2">
           {filterTasks.map((task) => (
@@ -184,7 +188,14 @@ const viewToggle = (
         />
       )}
 
-      <TaskDetailModal task={selectedTask} onClose={() => setSelectedTask(null)} />
-    </Layout>
+      <TaskDetailModal task={selectedTask} onClose={() => setSelectedTask(null)} 
+      onCommentAdded={async ()=> {
+        await fetchTasks();
+        const res = await api.get(`/tasks?projectId=${projectId}`);
+        const updated = res.data.find(t => t._id === selectedTask._id);
+        setSelectedTask(updated)
+      }}
+      />
+    </>
   )
 }

@@ -1,12 +1,13 @@
 import api from '@/api/axios';
-import Layout from '@/components/Layout'
 import NewProjectModal from '@/components/NewProjectModal';
 import { confirmAction } from '@/utils/alert';
 import { MoreVertical } from 'lucide-react';
 import React, { useEffect, useState } from 'react'
 import toast from 'react-hot-toast';
+import { useOutletContext } from 'react-router-dom';
 
 export default function DashboardPage() {
+  const { setHeaderConfig } = useOutletContext();
 
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -17,7 +18,6 @@ export default function DashboardPage() {
   const fetchProjects = async () => {
     try {
       const res = await api.get("/projects");
-
       console.log(res.data);
       setProjects(res.data);
     } catch (error) {
@@ -30,7 +30,6 @@ export default function DashboardPage() {
   }
 
   const handleDelete = async (e, id) => {
-
     const confirmed = await confirmAction("Are you sure you want to delete this project?");
     if(!confirmed) return;
 
@@ -48,8 +47,18 @@ export default function DashboardPage() {
     fetchProjects();
   }, []);
 
+  useEffect(() => {
+    setHeaderConfig({
+      title: "Dashboard",
+      onProjectCreated: fetchProjects,
+      setIsOpenModal: setIsOpenModal,
+      actionButton: null,
+      viewToggle: null,
+    });
+  }, []);
+
   return (
-    <Layout onProjectCreated={fetchProjects} setIsOpenModal={setIsOpenModal} title="Dashboard">
+    <>
       {openId && (
       <div className="fixed inset-0 z-10" onClick={() => setOpenId(null)} />
     )}
@@ -76,7 +85,6 @@ export default function DashboardPage() {
           <p>2 invite pending</p>
         </div>
       </div>
-      {/* Active Projects */}
       <div className="mt-6">
         <h2 className="text-xl font-bold mb-3">Active Projects</h2>
         {projects.length === 0 ? (
@@ -86,7 +94,6 @@ export default function DashboardPage() {
           </div>
         ) : (
           <div className="grid grid-cols-3 gap-4">
-            {/* ek project card */}
             {projects.filter(p => p.status === "active").map((project) => (
               <div key={project._id} className="border rounded-md p-4 bg-card relative">
                 <div className="flex justify-between items-center">
@@ -101,7 +108,6 @@ export default function DashboardPage() {
                         project.status === "active" ? "Active" :
                           project.status === "done" ? "Completed" : "On Hold"}
                     </span>
-                    {/* 3 dots button */}
                     <button onClick={() => setOpenId(openId === project._id ? null : project._id)}
                       className="text-muted-foreground hover:text-foreground p-1 rounded hover:bg-accent">
                       <MoreVertical size={16} />
@@ -191,6 +197,6 @@ export default function DashboardPage() {
         onProjectCreated={fetchProjects}
         project={selectedProject}
       />
-    </Layout>
+    </>
   )
 }

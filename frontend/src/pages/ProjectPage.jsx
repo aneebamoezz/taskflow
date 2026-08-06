@@ -1,13 +1,13 @@
 import api from '@/api/axios';
-import Layout from '@/components/Layout'
 import NewProjectModal from '@/components/NewProjectModal';
 import { confirmAction } from '@/utils/alert';
-import { MoreVertical, SearchIcon } from 'lucide-react';
+import { MoreVertical } from 'lucide-react';
 import React, { useEffect, useState } from 'react'
 import toast from 'react-hot-toast';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useOutletContext } from 'react-router-dom';
 
 export default function ProjectPage() {
+  const { setHeaderConfig } = useOutletContext();
 
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -22,7 +22,6 @@ export default function ProjectPage() {
   const fetchProjects = async () => {
     try {
       const res = await api.get("/projects");
-
       console.log(res.data);
       setProjects(res.data);
     } catch (error) {
@@ -35,7 +34,6 @@ export default function ProjectPage() {
   }
 
   const handleDelete = async (e, id) => {
-
     const confirmed = await confirmAction("Are you sure you want to delete this project?");
     if (!confirmed) return;
 
@@ -59,8 +57,22 @@ export default function ProjectPage() {
     fetchProjects();
   }, []);
 
+  // Header config Layout ko batao — sirf ek baar (mount pe), kyunki isOpenModal state change hone se dobara set karne ki zaroorat nahi
+  useEffect(() => {
+    setHeaderConfig({
+      title: "Projects",
+      onProjectCreated: fetchProjects,
+      setIsOpenModal: setIsOpenModal,
+      actionButton: (
+        <button className="bg-primary text-primary-foreground px-4 py-2 rounded-md cursor-pointer" onClick={() => setIsOpenModal(true)}>
+          + New Project
+        </button>
+      )
+    });
+  }, []);
+
   return (
-    <Layout onProjectCreated={fetchProjects} setIsOpenModal={setIsOpenModal} title="Projects" actionButton={<button className="bg-primary text-primary-foreground px-4 py-2 rounded-md cursor-pointer" onClick={() => setIsOpenModal(true)}>+ New Project</button>}>
+    <>
       {openId && (
         <div className="fixed inset-0 z-10" onClick={() => setOpenId(null)} />
       )}
@@ -76,7 +88,6 @@ export default function ProjectPage() {
           </button>
         ))}
       </div>
-      {/* Active Projects */}
       <div className="mt-6">
         {projects.length === 0 ? (
           <div className="text-center py-10 text-muted-foreground">
@@ -85,7 +96,6 @@ export default function ProjectPage() {
           </div>
         ) : (
           <div className="grid grid-cols-3 gap-4">
-            {/* ek project card */}
             {filteredProjects.map((project) => (
               <div key={project._id} onClick={() => navigate(`/projects/${project._id}/tasks`)} className="border rounded-md p-4 bg-card relative">
                 <div className="flex justify-between items-center">
@@ -100,7 +110,6 @@ export default function ProjectPage() {
                         project.status === "active" ? "Active" :
                           project.status === "done" ? "Completed" : "On Hold"}
                     </span>
-                    {/* 3 dots button */}
                     <button onClick={() => setOpenId(openId === project._id ? null : project._id)}
                       className="text-muted-foreground hover:text-foreground p-1 rounded hover:bg-accent">
                       <MoreVertical size={16} />
@@ -133,7 +142,6 @@ export default function ProjectPage() {
                 </div>
               </div>
             ))}
-            {/*create new project*/}
             <div onClick={() => setIsOpenModal(true)} className="border-2 border-dashed rounded-md p-4 flex flex-col items-center justify-center cursor-pointer hover:bg-accent min-h-[120px]">
               <span className='text-2xl text-muted-foreground'>+</span>
               <p className='text-sm text-muted-foreground mt-1'>Create New Project</p>
@@ -147,6 +155,6 @@ export default function ProjectPage() {
         onProjectCreated={fetchProjects}
         project={selectedProject}
       />
-    </Layout>
+    </>
   )
 }
