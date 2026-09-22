@@ -15,6 +15,25 @@ export default function DashboardPage() {
   const [selectedProject, setSelectedProject] = useState(null);
   const [isOpenModal, setIsOpenModal] = useState(false);
 
+  const [tasks, setTasks] = useState([]);
+  const [teamMembers, setTeamMembers] = useState([]);
+
+  const fetchDashboardData = async () => {
+    try{
+      const [res1, res2] = await Promise.all([api.get("/tasks"), api.get("/auth/users")]);
+      setTasks(res1.data);
+      setTeamMembers(res2.data);
+
+    } catch (error) {
+      console.log(error ,"Error fetching data");
+    }
+  }
+
+  const activeTasksCount = tasks.filter(t => t.status !== "done").length;
+
+  const completedPercent = tasks.length > 0 
+  ? Math.round((tasks.filter(t => t.status === "done").length / tasks.length) * 100) : 0; 
+
   const fetchProjects = async () => {
     try {
       const res = await api.get("/projects");
@@ -45,6 +64,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     fetchProjects();
+    fetchDashboardData();
   }, []);
 
   useEffect(() => {
@@ -66,22 +86,22 @@ export default function DashboardPage() {
       <div className='flex gap-3'>
         <div className='bg-card p-2 border border-gray-500 rounded-md flex-1 text-left'>
           <h3>Total projects</h3>
-          <span className='font-bold text-xl'>8</span>
+          <span className='font-bold text-xl'>{projects.length}</span>
           <p>2 added this week</p>
         </div>
         <div className='bg-card  p-2 border border-gray-500 rounded-md flex-1 text-left'>
           <h3>Active task</h3>
-          <span className='font-bold text-xl'>18</span>
+          <span className='font-bold text-xl'>{activeTasksCount}</span>
           <p>6 due date</p>
         </div>
         <div className='bg-card  p-2 border border-gray-500 rounded-md flex-1 text-left'>
           <h3>Completed</h3>
-          <span className='font-bold text-xl'>71%</span>
+          <span className='font-bold text-xl'>{completedPercent}</span>
           <p>this month</p>
         </div>
         <div className='bg-card  p-2 border border-gray-500 rounded-md flex-1 text-left'>
           <h3>Team members</h3>
-          <span className='font-bold text-xl'>8</span>
+          <span className='font-bold text-xl'>{teamMembers.length}</span>
           <p>2 invite pending</p>
         </div>
       </div>

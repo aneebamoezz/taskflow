@@ -1,6 +1,6 @@
 import express from "express";
 import protect from "../middleware/auth.js";
-import { addComment, createTask, deleteComment, deleteTask, editComment, getAllTask, getTaskById, updateTask } from "../controllers/task.js";
+import { addComment, createTask, deleteComment, deleteTask, editComment, getAllTask, getTaskById, updateTask } from "../controllers/task.controller.js";
 
 const router = express.Router();
 

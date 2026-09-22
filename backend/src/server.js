@@ -2,9 +2,9 @@ import express from "express";
 import dotenv from 'dotenv';
 import cors from 'cors';
 import connectDB from "../src/config/db.js";
-import authRoutes from "./routes/auth.js";
-import projectRoutes from "./routes/project.js";
-import taskRoutes from "./routes/task.js";
+import authRoutes from "./routes/auth.route.js";
+import projectRoutes from "./routes/project.route.js";
+import taskRoutes from "./routes/task.route.js";
 
 dotenv.config();
 connectDB();

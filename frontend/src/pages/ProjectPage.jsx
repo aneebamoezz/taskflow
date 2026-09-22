@@ -64,7 +64,7 @@ export default function ProjectPage() {
       onProjectCreated: fetchProjects,
       setIsOpenModal: setIsOpenModal,
       actionButton: (
-        <button className="bg-primary text-primary-foreground px-4 py-2 rounded-md cursor-pointer" onClick={() => setIsOpenModal(true)}>
+        <button className="border rounded-md overflow-hidden bg-primary text-primary-foreground cursor-pointer px-3 py-1.5 text-sm m-2" onClick={() => setIsOpenModal(true)}>
           + New Project
         </button>
       )

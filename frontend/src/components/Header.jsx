@@ -1,23 +1,29 @@
+import { BellIcon } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext'
 import React from 'react'
 
-export default function Header({ onProjectCreated, setIsOpenModal, title, actionButton, viewToggle }) {
+export default function Header({ setIsOpenModal, title, actionButton, viewToggle }) {
   const { theme, toggleTheme } = useTheme();
 
   return (
     <div className='flex justify-between items-center px-4 border-b'>
       <h1 className='text-=xl font-medium'>{title}</h1>
       <div className='items-center flex gap-2'>
+
+        <div>
+          <BellIcon className='cursor-pointer' size={18} />
+        </div>
+
         <button
           onClick={toggleTheme}
           aria-label="Toggle theme"
-          className={`relative w-14 h-7 rounded-full border-none cursor-pointer transition-colors duration-300 ${
+          className={`relative w-11 h-6 rounded-full border-none cursor-pointer transition-colors duration-300 ${
             theme === "dark" ? "bg-[#1E3A5F]" : "bg-amber-200"
           }`}
         >
           <span
-            className={`absolute top-[3px] w-[22px] h-[22px] rounded-full bg-white flex items-center justify-center text-[13px] ${
-              theme === "dark" ? "left-[31px]" : "left-[3px]"
+            className={`absolute top-[2px] w-[18px] h-[18px] rounded-full bg-white flex items-center justify-center text-[10px] ${
+              theme === "dark" ? "left-[24px]" : "left-[2px]"
             }`}
             style={{ transition: "left 0.3s cubic-bezier(0.34,1.56,0.64,1)" }}
           >

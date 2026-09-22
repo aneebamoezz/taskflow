@@ -1,5 +1,5 @@
 import express from "express";
-import { changePassword, deleteAccount, deleteUser, getMe, getUsers, loginUser, registerUser, removeAvatar, updateAvatar, updateProfile } from "../controllers/auth.js";
+import { changePassword, deleteAccount, deleteUser, getMe, getUsers, loginUser, registerUser, removeAvatar, updateAvatar, updateProfile } from "../controllers/auth.controller.js";
 import protect from "../middleware/auth.js";
 import upload from "../config/multer.js";
 
