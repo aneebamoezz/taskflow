@@ -1,8 +1,10 @@
 import api from "@/api/axios";
 import NewTaskModal from "@/components/NewTaskModal";
 import TaskDetailModal from "@/components/TaskDetailModal";
-import { LayoutGrid, List } from "lucide-react";
+import { confirmAction } from "@/utils/alert";
+import { LayoutGrid, List, MoreVertical } from "lucide-react";
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import { useOutletContext, useParams } from "react-router-dom";
 
 export default function TaskPage() {
@@ -13,6 +15,8 @@ export default function TaskPage() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all")
   const [selectedTask, setSelectedTask] = useState(null)
+  const [isOpenModal, setIsOpenModal] = useState(false);
+  const [openId, setOpenId] = useState(null);
   const { projectId } = useParams();
 
   const fetchTasks = async () => {
@@ -21,6 +25,20 @@ export default function TaskPage() {
   }
 
   useEffect(() => { fetchTasks(); }, [projectId]);
+
+  const handleDelete = async (e, id) => {
+      const confirmed = await confirmAction("Are you sure you want to delete this task?");
+      if (!confirmed) return;
+  
+      try {
+        await api.delete(`/tasks/${id}`);
+        setTasks((prev) => prev.filter((p) => p._id !== id));
+        toast.success("Task deleted successfully!")
+      } catch (error) {
+        console.log("Error in handleDelete", error);
+        toast.error("Failed to delete Task")
+      }
+    }
 
   const filterTasks = tasks.filter(task => {
     const matchSearch = task.title.toLowerCase().includes(search.toLowerCase());
@@ -36,7 +54,7 @@ export default function TaskPage() {
   const completed = filterTasks.filter(t => t.status === "done");
 
   const TaskCard = ({ task }) => (
-    <div onClick={() => setSelectedTask(task)} className="border rounded-md p-4 bg-card my-2 relative">
+    <div className="border rounded-md p-4 bg-card my-2 relative">
       <div className="flex justify-between items-center">
         <h3 className="font-semibold">{task.title}</h3>
         <span className={`px-2 py-1 rounded-md text-xs font-medium ${
@@ -46,6 +64,18 @@ export default function TaskPage() {
         }`}>
           {task.priority === "high" ? "High" : task.priority === "med" ? "Med" : "Low"}
         </span>
+        <button onClick={() => setOpenId(openId === task._id ? null : task._id)}
+          className="text-muted-foreground hover:text-foreground p-1 rounded hover:bg-accent">
+          <MoreVertical size={16} />
+        </button>
+
+        {openId === task._id && (
+          <div className='absolute right-0 top-8 bg-card border rounded-md shadow-md z-20 w-32'>
+            <button onClick={() => { setSelectedTask(task); setIsOpenModal(true); setOpenId(null); }} className='w-full text-left px-3 py-2 text-sm hover:bg-accent'>Edit</button>
+            <button onClick={(e) => handleDelete(e, task._id)}
+              className='w-full text-left px-3 py-2 text-sm text-red-500 hover:bg-accent'>Delete</button>
+          </div>
+        )}
       </div>
       <p className="text-sm text-muted-foreground mt-1">{task.description}</p>
       <div className="bg-gray-200 rounded-full h-2 mt-3">
@@ -96,6 +126,9 @@ export default function TaskPage() {
 
   return (
     <>
+    {openId && (
+      <div class="fixed inset-0 z-0" onClick={() => setOpenId(null)} />
+    )}
       <div className="flex items center gap-2 mb-4">
         <input type="text" placeholder="Search..." 
         value={search}
@@ -154,7 +187,7 @@ export default function TaskPage() {
       {view === "list" && (
         <div className="flex flex-col gap-2">
           {filterTasks.map((task) => (
-            <div key={task._id} className="flex items-center justify-between border rounded-md px-4 py-3 bg-card">
+            <div key={task._id} className="flex items-center justify-between border rounded-md px-4 py-3 bg-card relative">
               <div className="flex items-center gap-3">
                 <span className={`w-2 h-2 rounded-full ${
                   task.status === "todo" ? "bg-gray-400" : 
@@ -173,6 +206,18 @@ export default function TaskPage() {
                 <span className="text-xs text-muted-foreground">
                   {task.dueDate ? `Due ${new Date(task.dueDate).toLocaleDateString()}` : "No due date"}
                 </span>
+                <button onClick={() => setOpenId(openId === task._id ? null : task._id)}
+                      className="text-muted-foreground hover:text-foreground p-1 rounded hover:bg-accent">
+                      <MoreVertical size={16} />
+                    </button>
+
+                    {openId === task._id && (
+                      <div className='absolute right-0 top-8 bg-card border rounded-md shadow-md z-20 w-32'>
+                        <button onClick={() => { setSelectedTask(task); setIsOpenModal(true); setOpenId(null); }} className='w-full text-left px-3 py-2 text-sm hover:bg-accent'>Edit</button>
+                        <button onClick={(e) => handleDelete(e, task._id)}
+                          className='w-full text-left px-3 py-2 text-sm text-red-500 hover:bg-accent'>Delete</button>
+                      </div>
+                    )}
               </div>
             </div>
           ))}
@@ -195,6 +240,12 @@ export default function TaskPage() {
         const updated = res.data.find(t => t._id === selectedTask._id);
         setSelectedTask(updated)
       }}
+      />
+      <NewTaskModal
+       isOpen={isOpenModal}
+       onClose={() => {setIsOpenModal(false); setSelectedTask(null) ; }}
+       onTaskCreated={fetchTasks}
+       task={selectedTask}
       />
     </>
   )

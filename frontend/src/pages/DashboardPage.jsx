@@ -34,6 +34,8 @@ export default function DashboardPage() {
   const completedPercent = tasks.length > 0 
   ? Math.round((tasks.filter(t => t.status === "done").length / tasks.length) * 100) : 0; 
 
+  const recentTasks = [...tasks].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5);
+
   const fetchProjects = async () => {
     try {
       const res = await api.get("/projects");
@@ -161,54 +163,30 @@ export default function DashboardPage() {
           </div>
         )}
       </div>
-      <div className='mt-6'>
+     <div className='mt-6'>
         <h2 className='text-xl font-bold mb-3'>Recent Tasks</h2>
         <div className='border border-gray-600 rounded-md p-3 bg-card'>
-          <div className='flex justify-between px-2 py-3 border-b mb-4'>
-            <h3>Set up authentication middleware</h3>
-            <div className='flex items-center gap-2'>
-              <span className='bg-red-50 text-red-500 rounded-sm p-1 text-xs'>high</span>
-              <div className="w-6 h-6 rounded-full bg-purple-200 text-purple-500 border border-white flex items-center justify-center text-xs">
-                AM
+          {recentTasks.length === 0 ? (
+            <p className='text-sm text-muted-foreground px-2 py-3'>No tasks yet</p>
+          ) : (
+            recentTasks.map((task, i) => (
+              <div key={task._id} className={`flex justify-between px-2 py-3 ${i !== recentTasks.length - 1 ? 'border-b mb-4' : ''}`}>
+                <h3>{task.title}</h3>
+                <div className='flex items-center gap-2'>
+                  <span className={`rounded-sm p-1 text-xs ${
+                    task.priority === "high" ? "bg-red-50 text-red-500" :
+                    task.priority === "med" ? "bg-orange-100 text-orange-500" :
+                    "bg-green-100 text-green-500"
+                  }`}>
+                    {task.priority === "high" ? "High" : task.priority === "med" ? "Med" : "Low"}
+                  </span>
+                  <div className="w-6 h-6 rounded-full bg-purple-200 text-purple-500 border border-white flex items-center justify-center text-xs">
+                    {task.assignedTo?.name ? task.assignedTo.name.split(" ").map(word => word[0]).join("").toUpperCase() : "?"}
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-          <div className='flex justify-between px-2 py-3 border-b mb-4'>
-            <h3>Create project Schema in MongoDB</h3>
-            <div className='flex items-center gap-2'>
-              <span className='bg-orange-100 text-orange-500 rounded-sm p-1 text-xs'>Med</span>
-              <div className="w-6 h-6 rounded-full bg-green-200 text-green-500 border border-white flex items-center justify-center text-xs">
-                ZK
-              </div>
-            </div>
-          </div>
-          <div className='flex justify-between px-2 py-3 border-b mb-4'>
-            <h3>Build task assignment UI</h3>
-            <div className='flex items-center gap-2'>
-              <span className='bg-orange-100 text-orange-500 rounded-sm p-1 text-xs'>Med</span>
-              <div className="w-6 h-6 rounded-full bg-pink-200 text-pink-500 border border-white flex items-center justify-center text-xs">
-                AS
-              </div>
-            </div>
-          </div>
-          <div className='flex justify-between px-2 py-3 border-b mb-4'>
-            <h3>Deploy backend to AWS  EC2</h3>
-            <div className='flex items-center gap-2'>
-              <span className='bg-green-100 text-green-500 rounded-sm p-1 text-xs'>Low</span>
-              <div className="w-6 h-6 rounded-full bg-orange-200 text-orange-500 border border-white flex items-center justify-center text-xs">
-                HR
-              </div>
-            </div>
-          </div>
-          <div className='flex justify-between px-2 py-3 border-b mb-4'>
-            <h3>Add file upload to Cloudinary</h3>
-            <div className='flex items-center gap-2'>
-              <span className='bg-red-50 text-red-500 rounded-sm p-1 text-xs'>high</span>
-              <div className="w-6 h-6 rounded-full bg-purple-200 text-purple-500 border border-white flex items-center justify-center text-xs">
-                MA
-              </div>
-            </div>
-          </div>
+            ))
+          )}
         </div>
       </div>
       <NewProjectModal 

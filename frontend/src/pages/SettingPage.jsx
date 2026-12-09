@@ -2,11 +2,17 @@ import api from '@/api/axios';
 import ProfilePictureSection from '@/components/settings/ProfilePictureSection'
 import { useAuth } from '@/context/AuthContext';
 import { Eye, EyeOff } from 'lucide-react';
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import toast from 'react-hot-toast';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useOutletContext } from 'react-router-dom';
 
 export default function SettingPage() {
+  const { setHeaderConfig } = useOutletContext();
+
+  useEffect(() => {
+    setHeaderConfig({ title: "Settings", actionButton: null, viewToggle: null });
+  }, []);
+
 
   const [activeTab, setActiveTab] = useState("profile");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -172,7 +178,7 @@ export default function SettingPage() {
                 </div>
 
                 <div className='flex justify-end gap-2 mt-6'>
-                  <button nponClick={handleCancelPassword} className='border rounded-md px-4 py-2 text-sm cursor-pointer'>Cancel</button>
+                  <button onClick={handleCancelPassword} className='border rounded-md px-4 py-2 text-sm cursor-pointer'>Cancel</button>
                   <button onClick={handelChangePassword} className=' cursor-pointer bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm'>Update password</button>
                 </div>
               </div>

@@ -6,7 +6,7 @@ export async function getAllTask(req, res) {
         const filter = req.query.projectId 
             ? { project: req.query.projectId }
             : {};
-        const task = await Task.find(filter).populate("project", "name");
+        const task = await Task.find(filter).populate("project", "name").populate("assignedTo", "name");
         res.status(200).json(task)
     } catch (error) {
         console.log("Error in getAllTask controller", error);

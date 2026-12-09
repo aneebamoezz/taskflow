@@ -5,14 +5,13 @@ import React, { useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDown, ChevronRight, Plus, LayoutDashboard, FolderKanban, Users, Settings, LogOut } from 'lucide-react'
 
-export default function Sidebar() {
+export default function Sidebar({ onAddProject }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   const [projects, setProjects] = useState([]);
   const [projectsOpen, setProjectsOpen] = useState(true);
-  const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
   const profileRef = useRef(null);
@@ -70,28 +69,6 @@ export default function Sidebar() {
         <div className="my-1 border-t" />
         
 
-      {/* Workspace selector */}
-     <div className="px-2 py-2 border-b">
-        <button
-          onClick={() => setWorkspaceOpen(!workspaceOpen)}
-          className="flex items-center gap-2 w-full px-3 py-1.5 rounded-md hover:bg-accent group"
-        >
-          <span className="text-sm font-medium flex-1 text-left truncate">My Workspace</span>
-          <ChevronDown size={13} className="text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-        </button>
-
-        {/* Inline dropdown */}
-        {workspaceOpen && (
-          <div className="ml-4 mt-0.5 border-l pl-2">
-            <button
-              onClick={() => { navigate("/projects"); setWorkspaceOpen(false); }}
-              className="w-full text-left text-sm px-2 py-1.5 rounded-md hover:bg-accent"
-            >
-              Projects
-            </button>
-          </div>
-        )}
-      </div>
         {/* Projects section */}
         <div>
           <div
@@ -104,7 +81,7 @@ export default function Sidebar() {
             </div>
             <div className="flex items-center gap-1">
               <span
-                onClick={(e) => { e.stopPropagation(); navigate("/projects"); }}
+                onClick={(e) => { e.stopPropagation(); onAddProject && onAddProject(); }}
                 className="hover:bg-accent-foreground/10 rounded p-0.5"
               >
                 <Plus size={13} />

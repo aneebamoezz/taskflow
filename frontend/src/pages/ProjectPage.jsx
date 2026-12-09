@@ -4,7 +4,7 @@ import { confirmAction } from '@/utils/alert';
 import { MoreVertical } from 'lucide-react';
 import React, { useEffect, useState } from 'react'
 import toast from 'react-hot-toast';
-import { useNavigate, useOutletContext } from 'react-router-dom';
+import { useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 
 export default function ProjectPage() {
   const { setHeaderConfig } = useOutletContext();
@@ -18,6 +18,15 @@ export default function ProjectPage() {
   const [isOpenModal, setIsOpenModal] = useState(false);
 
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Sidebar ke "+" se aaye to modal khol do, phir state clear karo (refresh pe dobara na khule)
+  useEffect(() => {
+    if (location.state?.openModal) {
+      setIsOpenModal(true);
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.state]);
 
   const fetchProjects = async () => {
     try {
@@ -57,7 +66,6 @@ export default function ProjectPage() {
     fetchProjects();
   }, []);
 
-  // Header config Layout ko batao — sirf ek baar (mount pe), kyunki isOpenModal state change hone se dobara set karne ki zaroorat nahi
   useEffect(() => {
     setHeaderConfig({
       title: "Projects",
@@ -80,11 +88,11 @@ export default function ProjectPage() {
         <input type="search" placeholder='Search project' value={search}
           className="border rounded-md px-3 py-1.5 text-sm w-40"
           onChange={(e) => setSearch(e.target.value)} />
-        {["all", "active", "review", "done"].map((f) => (
+        {["all", "active", "review", "done", "hold"].map((f) => (
           <button key={f} onClick={() => setFilter(f)}
             className={`px-3 py-1.5 text-sm rounded-md border ${filter === f ? "bg-primary text-primary-foreground" : "hover:bg-accent cursor-pointer"}`}
           >
-            {f === "all" ? "All" : f === "active" ? "Active" : f === "review" ? "In Review" : f === "done" ? "Completed" : "  "}
+            {f === "all" ? "All" : f === "active" ? "Active" : f === "review" ? "In Review" : f === "done" ? "Completed" : "On Hold"}
           </button>
         ))}
       </div>

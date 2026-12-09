@@ -17,9 +17,13 @@ const userSchema = new mongoose.Schema(
         },
         role: {
             type: String,
-            enum: ["admin", "member"],
+            enum: ["owner", "admin", "member"],
             default: "member",
         }, 
+        workspace: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Workspace"
+        },
         avatar: {
             type: String,
         },

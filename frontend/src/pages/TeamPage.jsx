@@ -1,11 +1,25 @@
 import api from '@/api/axios';
-import Layout from '@/components/Layout'
+import { useOutletContext } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { confirmAction } from '@/utils/alert';
 import React, { useEffect, useState } from 'react'
 import toast from 'react-hot-toast';
+import NewProjectModal from '@/components/NewProjectModal';
 
 export default function TeamPage() {
+    const { setHeaderConfig } = useOutletContext();
+
+    const [isOpenModal, setIsOpenModal] = useState(false);
+
+    const fetchProjects = async () => {
+        const projectData = await api.get("/projects");
+        setProjects(projectData.data);
+    };
+
+    useEffect(() => {
+        setHeaderConfig({ title: "Team", onProjectCreated: fetchProjects, setIsOpenModal, actionButton: null, viewToggle: null });
+    }, []);
+
 
     const [users, setUsers] = useState([]);
     const [tasks, setTasks] = useState([]);
@@ -65,9 +79,6 @@ export default function TeamPage() {
 
   return (
     <>
-        <div className='mb-4'>
-            <h2 className='font-bold'>Team</h2>
-        </div>
         <div className='grid grid-cols-3 gap-4 mb-6'>
             <div className='border rounded-md p-4 bg-card'>
                 <p className='text-xs text-muted-foreground'>Total Members</p>
@@ -155,6 +166,12 @@ export default function TeamPage() {
                 </div>
             </div>
         )}
+        <NewProjectModal
+            isOpen={isOpenModal}
+            onClose={() => setIsOpenModal(false)}
+            onProjectCreated={fetchProjects}
+            project={null}
+        />
     </>
   )
 }

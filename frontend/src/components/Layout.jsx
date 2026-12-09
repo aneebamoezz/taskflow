@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Header from './Header';
+import NewProjectModal from './NewProjectModal';
 
 export default function Layout() {
   const [headerConfig, setHeaderConfig] = useState({
@@ -12,11 +13,14 @@ export default function Layout() {
     setIsOpenModal: null,
   });
 
+  const [showNewProject, setShowNewProject] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0)
+
   return (
     <div className='flex h-screen'>
       {/* left */}
       <div>
-        <Sidebar />
+        <Sidebar onAddProject={() => setShowNewProject(true)} />
       </div>
       {/* right + header + content */}
       <div className='flex flex-1 flex-col'>
@@ -25,6 +29,12 @@ export default function Layout() {
           <Outlet context={{ setHeaderConfig }} />
         </main>
       </div>
+      <NewProjectModal
+        isOpen={showNewProject}
+        onClose={() => setShowNewProject(false)}
+        onProjectCreated={() => headerConfig.onProjectCreated && headerConfig.onProjectCreated()}
+        project={null}
+      />
     </div>
   )
 }

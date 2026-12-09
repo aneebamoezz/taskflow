@@ -7,7 +7,7 @@ export default function Header({ setIsOpenModal, title, actionButton, viewToggle
 
   return (
     <div className='flex justify-between items-center px-4 border-b'>
-      <h1 className='text-=xl font-medium'>{title}</h1>
+      <h1 className='text-xl font-medium'>{title}</h1>
       <div className='items-center flex gap-2'>
 
         <div>
@@ -36,7 +36,7 @@ export default function Header({ setIsOpenModal, title, actionButton, viewToggle
         {actionButton}
         
         {/* New Project button sirf tab jab actionButton nahi */}
-        {!actionButton && (
+        {!actionButton && setIsOpenModal && (
           <button onClick={() => setIsOpenModal(true)} className='bg-primary text-sm m-2 p-2 text-primary-foreground rounded-md cursor-pointer'>
             Add Project
           </button>
