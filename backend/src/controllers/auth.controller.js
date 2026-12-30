@@ -89,6 +89,40 @@ export const getUsers = async (req, res) => {
     }
 }
 
+// Admin/owner Team page se naya account banate hain (route par authorizeRoles hai)
+export const createUser = async (req, res) => {
+    try {
+        const validationError = validateProfile(req.body);
+        if (validationError) return res.status(400).json({ message: validationError });
+
+        const { password, role = "member" } = req.body;
+        const name = req.body.name.trim();
+        const email = req.body.email.trim();
+
+        if (typeof password !== "string" || password.length < 8) {
+            return res.status(400).json({ message: "Password must be at least 8 characters" });
+        }
+        if (!["admin", "member"].includes(role)) {
+            return res.status(400).json({ message: "Invalid role" });
+        }
+        if (role === "admin" && req.user.role !== "owner") {
+            return res.status(403).json({ message: "Only the owner can create an admin" });
+        }
+
+        const existingUser = await User.findOne({ email });
+        if (existingUser) return res.status(400).json({ message: "Email is already in use" });
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+        const user = await User.create({ name, email, password: hashedPassword, role });
+
+        // Password (hash bhi) response mein kabhi nahi bhejte
+        res.status(201).json({ _id: user._id, name: user.name, email: user.email, role: user.role, createdAt: user.createdAt });
+    } catch (error) {
+        console.log("Error in createUser controller", error);
+        res.status(500).json({ message: "Internal server error" });
+    }
+}
+
 export async function deleteUser(req, res) {
     try {
         const user = await User.findById(req.params.id)

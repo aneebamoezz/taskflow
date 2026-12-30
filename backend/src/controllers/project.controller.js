@@ -1,14 +1,14 @@
 import Project from "../models/Project.js";
+import { isAdminOrOwner } from "../utils/access.js";
 import { validateProject } from "../utils/validate.js";
 
 export async function getAllProject(req, res) {
     try {
-        const project = await Project.find({
-            $or: [
-                { owner: req.user.id },
-                { members: req.user.id }
-            ]
-        }).populate("owner", "name email role").populate("members", "name email role").sort({ createdAt: -1 });
+        // Admin/owner sab projects dekhte hain, member sirf apne
+        const filter = isAdminOrOwner(req.user)
+            ? {}
+            : { $or: [{ owner: req.user.id }, { members: req.user.id }] };
+        const project = await Project.find(filter).populate("owner", "name email role").populate("members", "name email role").sort({ createdAt: -1 });
         res.status(200).json(project)
     }   catch (error) {
         console.log("Error in getAllProject controller", error);
@@ -64,9 +64,8 @@ export async function updateProject (req, res){
         if(!project) return res.status(404).json({message: "Project not found"})
 
         const isProjectOwner = project.owner.toString() === req.user.id 
-        const isAdminOrOwner = ["owner", "admin"].includes(req.user.role)
         
-        if(!isProjectOwner && !isAdminOrOwner){
+        if(!isProjectOwner && !isAdminOrOwner(req.user)){
             return res.status(403).json({message: "You do not have permission to update this project"})
         }
         await Project.findByIdAndUpdate(req.params.id, {name, members, description, status, dueDate})
@@ -85,9 +84,8 @@ export async function deleteProject (req, res){
         if(!project) return res.status(404).json({message: "Project not found"})
 
         const isProjectOwner = project.owner.toString() === req.user.id
-        const isAdminOrOwner = ["owner", "admin"].includes(req.user.role)    
 
-        if(!isProjectOwner && !isAdminOrOwner) {
+        if(!isProjectOwner && !isAdminOrOwner(req.user)) {
             return res.status(403).json({message: "You do not have permission to delete this project"})
         }
 
