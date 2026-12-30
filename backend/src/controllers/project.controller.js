@@ -51,11 +51,19 @@ export async function createProject (req, res) {
 
 export async function updateProject (req, res){
     try {
-        const { name, members, description, owner, status, dueDate } = req.body;
-        const updatedProject = await Project.findByIdAndUpdate(req.params.id, {name, members, description, owner: req.user.id, status, dueDate}, {
-            new: true
-        })
-        if(!updatedProject) return res.status(404).json({message: "Project not found"})
+        const { name, members, description, status, dueDate } = req.body;
+        
+        const project = await Project.findById(req.params.id)
+        if(!project) return res.status(404).json({message: "Project not found"})
+
+        const isProjectOwner = project.owner.toString() === req.user.id 
+        const isAdminOrOwner = ["owner", "admin"].includes(req.user.role)
+        
+        if(!isProjectOwner && !isAdminOrOwner){
+            return res.status(403).json({message: "You do not have permission to update this project"})
+        }
+        await Project.findByIdAndUpdate(req.params.id, {name, members, description, status, dueDate})
+
         res.status(200).json({message: "Project updated successfully"})
     }   catch (error) {
         console.log("Error in updateProject controller", error);
@@ -66,8 +74,17 @@ export async function updateProject (req, res){
 
 export async function deleteProject (req, res){
     try {
-        const deletedProject = await Project.findByIdAndDelete(req.params.id)
-        if(!deletedProject) return res.status(404).json({message: "Project not found"})
+        const project = await Project.findById(req.params.id)
+        if(!project) return res.status(404).json({message: "Project not found"})
+
+        const isProjectOwner = project.owner.toString() === req.user.id
+        const isAdminOrOwner = ["owner", "admin"].includes(req.user.role)    
+
+        if(!isProjectOwner && !isAdminOrOwner) {
+            return res.status(403).json({message: "You do not have permission to delete this project"})
+        }
+
+        await project.deleteOne()
         res.status(200).json({message: "Project deleted successfully"})
     }   catch (error) {
         console.log("Error in deleteProject controller", error);

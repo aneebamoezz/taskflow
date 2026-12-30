@@ -1,4 +1,5 @@
 import Task from "../models/Task.js";
+import Project from "../models/Project.js";
 import User from "../models/User.js";
 
 export async function getAllTask(req, res) {
@@ -75,10 +76,22 @@ export async function createTask (req, res) {
 export async function updateTask (req, res){
     try {
         const { title, description, project, assignedTo, status, priority, dueDate } = req.body;
-        const updatedTask = await Task.findByIdAndUpdate(req.params.id, {title, description, project, assignedTo: assignedTo, status, priority, dueDate}, {
-            new: true
-        })
-        if(!updatedTask) return res.status(404).json({message: "Task not found"})
+
+        const task = await Task.findById(req.params.id)
+        if(!task) return res.status(404).json({message: "Task not found"})
+
+        const taskProject = await Project.findById(task.project)
+
+        const isAdminOrOwner = ["owner", "admin"].includes(req.user.role)
+        const isProjectOwner = taskProject?.owner.toString() === req.user.id
+        const isProjectMember = taskProject?.members.some(m => m.toString() === req.user.id)
+        const isAssigned = task.assignedTo?.toString() === req.user.id
+
+        if(!isAdminOrOwner && !isProjectOwner && !isProjectMember && !isAssigned) {
+            return res.status(403).json({message: "You do not have permission to update this task"})
+        }
+
+        await Task.findByIdAndUpdate(req.params.id, {title, description, project, assignedTo, status, priority, dueDate})
         res.status(200).json({message: "Task updated successfully"})
     }   catch (error) {
         console.log("Error in updateTask controller", error);
@@ -105,6 +118,18 @@ export async function deleteComment(req, res) {
     const task = await Task.findById(req.params.id);
     if (!task) return res.status(404).json({ message: "Task not found" });
 
+    const comment = task.comments.find(
+        c => c._id.toString() === req.params.commentId
+    );
+    if (!comment) return res.status(404).json({ message: "Comment not found" });
+
+    const isAuthor = comment.user.toString() === req.user.id;
+    const isAdminOrOwner = ["owner", "admin"].includes(req.user.role);
+
+    if (!isAuthor && !isAdminOrOwner) {
+      return res.status(403).json({ message: "You do not have permission to delete this comment" });
+    }
+
     task.comments = task.comments.filter(
       c => c._id.toString() !== req.params.commentId
     );
@@ -127,6 +152,11 @@ export async function editComment(req, res) {
     );
 
     if(!comment) return res.status(404).json({message: "Comment not found"});
+
+    if (comment.user.toString() !== req.user.id) {
+      return res.status(403).json({ message: "You can only edit your own comment" });
+    }
+
     comment.text = req.body.text;
 
     await task.save();
