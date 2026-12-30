@@ -64,7 +64,7 @@ export default function NewTaskModal({ isOpen, onClose, onTaskCreated, task, pro
         return newErrors;
     };
 
-    // User likhna shuru kare to us field ka error hata do
+    // Clear the field's error when the user starts typing
     const clearError = (field) => setErrors((prev) => ({ ...prev, [field]: undefined }));
 
     const handleSubmit = async (e) => {
@@ -73,7 +73,7 @@ export default function NewTaskModal({ isOpen, onClose, onTaskCreated, task, pro
         setErrors(newErrors);
         if (Object.keys(newErrors).length > 0) return;
 
-        // Koi member na chuna ho to "" ki jagah null bhejte hain, "" ObjectId nahi hota
+        // Send null instead of "" when nobody is selected, because "" is not a valid ObjectId
         const payload = {
             title: title.trim(), description: description.trim(), priority, status,
             dueDate: duedate, assignedTo: assignedTo || null
@@ -91,7 +91,7 @@ export default function NewTaskModal({ isOpen, onClose, onTaskCreated, task, pro
             onTaskCreated();
 
             if (!task && createMore) {
-                // Form khula rakho, agle task ke liye sirf title aur description khali karo
+                // Keep the form open and only clear title and description for the next task
                 setTitle("");
                 setDescription("");
             } else {
@@ -175,7 +175,7 @@ export default function NewTaskModal({ isOpen, onClose, onTaskCreated, task, pro
                                 <Users size={15} className="text-muted-foreground" />
                                 <select aria-label="Assignee" value={assignedTo} onChange={(e) => setAssignedTo(e.target.value)} className={`${pillInputClass} max-w-40`}>
                                     <option value="">Assignee</option>
-                                    {/* Purana assignee jo ab member nahi */}
+                                    {/* Current assignee who is no longer a member */}
                                     {task?.assignedTo && !users.some((u) => u._id === task.assignedTo._id) && (
                                         <option value={task.assignedTo._id}>{task.assignedTo.name}</option>
                                     )}

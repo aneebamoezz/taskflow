@@ -89,7 +89,7 @@ export const getUsers = async (req, res) => {
     }
 }
 
-// Admin/owner Team page se naya account banate hain (route par authorizeRoles hai)
+// Admin/owner create new accounts from the Team page (route is protected by authorizeRoles)
 export const createUser = async (req, res) => {
     try {
         const validationError = validateProfile(req.body);
@@ -115,7 +115,7 @@ export const createUser = async (req, res) => {
         const hashedPassword = await bcrypt.hash(password, 10);
         const user = await User.create({ name, email, password: hashedPassword, role });
 
-        // Password (hash bhi) response mein kabhi nahi bhejte
+        // Never send the password (not even the hash) in the response
         res.status(201).json({ _id: user._id, name: user.name, email: user.email, role: user.role, createdAt: user.createdAt });
     } catch (error) {
         console.log("Error in createUser controller", error);
@@ -128,12 +128,12 @@ export async function deleteUser(req, res) {
         const user = await User.findById(req.params.id)
         if(!user) return res.status(404).json({message: "User not found"})
 
-        // Apna account Settings se delete hota hai, yahan se nahi
+        // Users delete their own account from Settings, not from here
         if(user._id.toString() === req.user.id) {
             return res.status(400).json({message: "You cannot remove yourself"})
         }
 
-        // Owner ko sirf owner hata sakta hai, admin nahi
+        // Only an owner can remove an owner, an admin cannot
         if(user.role === "owner" && req.user.role !== "owner") {
             return res.status(403).json({message: "Admin cannot delete the owner"})
         }
@@ -218,7 +218,7 @@ export const updateProfile = async (req, res) => {
         const name = req.body.name.trim();
         const email = req.body.email.trim();
 
-        // Yeh email kisi aur user ki to nahi?
+        // Check that the email is not used by another user
         const emailTaken = await User.findOne({ email, _id: { $ne: req.user.id } });
         if (emailTaken) return res.status(400).json({ message: "Email is already in use" });
 
@@ -236,7 +236,7 @@ export const updateProfile = async (req, res) => {
 
 export const updateNotifications = async (req, res) => {
     try {
-        // Sirf yeh 4 settings badal sakti hain, body ki baqi cheezein ignore
+        // Only these 4 settings can change, anything else in the body is ignored
         const allowed = ["taskAssigned", "dueReminder", "projectUpdates", "memberJoined"];
         const changes = {};
         for (const key of allowed) {
@@ -270,7 +270,7 @@ export const deleteAccount = async (req, res) => {
             return res.status(400).json({ message: "Password is incorrect" })
         }
 
-        // Owner chala jaye to app mein koi owner nahi bachega
+        // Without this, the app could be left with no owner
         if (user.role === "owner") {
             return res.status(400).json({ message: "Owner account cannot be deleted" })
         }

@@ -16,7 +16,7 @@ export default function Layout() {
   const [showNewProject, setShowNewProject] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0)
 
-  // key badalti hai to Sidebar projects dobara mangwata hai
+  // When the key changes, Sidebar fetches the projects again
   const refreshProjects = () => setRefreshKey((key) => key + 1);
 
   return (

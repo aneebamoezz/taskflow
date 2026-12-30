@@ -9,7 +9,7 @@ import TaskCode from './TaskCode';
 const getInitials = (name) => name ? name.split(" ").map((word) => word[0]).join("").slice(0, 2).toUpperCase() : "?";
 const formatDate = (date) => new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
-// "5 minutes ago", ek hafte se purana ho to poori date
+// "5 minutes ago", or the full date if older than a week
 const timeAgo = (date) => {
   const minutes = Math.floor((Date.now() - new Date(date)) / 60000);
   const plural = (count, unit) => `${count} ${unit}${count === 1 ? "" : "s"} ago`;
@@ -28,7 +28,7 @@ function Avatar({ name }) {
   );
 }
 
-// Properties ki ek line: icon + label, phir value
+// One row in Properties: icon + label, then the value
 function Property({ icon: Icon, label, children }) {
   return (
     <div className="flex items-center min-h-9 text-sm">
@@ -70,7 +70,7 @@ export default function TaskDetailModal({ task, onClose, onCommentAdded }) {
     toast.error(err.response?.data?.message || fallback);
   };
 
-  // Ek field badalne ke liye, maslan updateField({ status: "done" })
+  // Updates one or more fields, e.g. updateField({ status: "done" })
   const updateField = async (changes) => {
     try {
       await api.put(`/tasks/${task._id}`, changes);
@@ -116,7 +116,7 @@ export default function TaskDetailModal({ task, onClose, onCommentAdded }) {
 
   if (!task) return null;
 
-  // Task banane wala "Task created" activity mein save hota hai
+  // The creator is saved in the "Task created" activity
   const creatorName = task.activity.find((a) => a.action === "Task created")?.user?.name;
   const users = getAssignableUsers(projects.find((p) => p._id === task.project?._id));
   const dueDate = task.dueDate?.slice(0, 10) || "";
@@ -155,7 +155,7 @@ export default function TaskDetailModal({ task, onClose, onCommentAdded }) {
           <Property icon={Users} label="Assignee">
             <select aria-label="Assignee" value={task.assignedTo?._id || ""} onChange={(e) => updateField({ assignedTo: e.target.value || null })} className={`${fieldClass} max-w-full capitalize`}>
               <option value="">Unassigned</option>
-              {/* Users load hone tak bhi mojooda naam dikhe */}
+              {/* Show the current assignee while the list loads, or if they are no longer a member */}
               {task.assignedTo && !users.some((u) => u._id === task.assignedTo._id) && (
                 <option value={task.assignedTo._id}>{task.assignedTo.name}</option>
               )}
@@ -177,7 +177,7 @@ export default function TaskDetailModal({ task, onClose, onCommentAdded }) {
             <span className="flex items-center gap-2"><Avatar name={creatorName} /> <span className="capitalize">{creatorName || "Unknown"}</span></span>
           </Property>
           <Property icon={CalendarDays} label="Due date">
-            {/* onBlur: date poori likhne ke baad hi save ho, har key par nahi */}
+            {/* onBlur: save once the full date is entered, not on every key press */}
             <input key={`${task._id}-${dueDate}`} type="date" aria-label="Due date" defaultValue={dueDate}
               onBlur={(e) => { if (e.target.value && e.target.value !== dueDate) updateField({ dueDate: e.target.value }); }}
               className={`${fieldClass} ${isOverdue ? "text-red-500" : ""}`} />
@@ -211,7 +211,7 @@ export default function TaskDetailModal({ task, onClose, onCommentAdded }) {
                     <Avatar name={comment.user?.name} />
                     <span className="font-medium capitalize">{comment.user?.name || "Unknown"}</span>
                     <span className="text-muted-foreground">{timeAgo(comment.createdAt)}</span>
-                    {/* Menu sirf likhne wale ya admin/owner ko */}
+                    {/* Menu is only for the author or admin/owner */}
                     {(isAuthor || isAdminOrOwner) && (
                       <button aria-label="Comment options" onClick={() => setOpenCommentId(openCommentId === comment._id ? null : comment._id)}
                         className="ml-auto text-muted-foreground hover:text-foreground p-1 rounded hover:bg-accent cursor-pointer">
@@ -255,7 +255,7 @@ export default function TaskDetailModal({ task, onClose, onCommentAdded }) {
             )}
           </div>
 
-          {/* Naya comment */}
+          {/* New comment */}
           <div className="mt-3 border rounded-lg p-2 focus-within:ring-2 focus-within:ring-primary/30">
             <textarea aria-label="Add comment" placeholder="Add comment" rows={2} value={commentText}
               onChange={(e) => setCommentText(e.target.value)}

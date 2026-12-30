@@ -17,7 +17,7 @@ export default function ProfilePictureSection() {
 
   const handleFileChange = async (e) => {
     const file = e.target.files[0];
-    e.target.value = ""; // wahi file dobara chunne par bhi onChange chale
+    e.target.value = ""; // so onChange also runs when the same file is picked again
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/gif"].includes(file.type)) return toast.error("Only JPG, PNG or GIF allowed");
     if (file.size > 2 * 1024 * 1024) return toast.error("Photo must be smaller than 2MB");

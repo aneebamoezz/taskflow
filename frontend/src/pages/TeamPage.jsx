@@ -26,7 +26,7 @@ export default function TeamPage() {
             onProjectCreated: fetchProjects,
             setIsOpenModal,
             viewToggle: null,
-            // Sirf admin/owner naya member bana sakte hain
+            // Only admin/owner can add a new member
             actionButton: canAddMember ? (
                 <button onClick={() => setShowAddMember(true)} className="bg-primary text-primary-foreground rounded-md cursor-pointer px-3 py-1.5 text-sm m-2">
                     + Add member
@@ -130,7 +130,7 @@ export default function TeamPage() {
                 {user.role}
             </span>
             
-            {/* Stats row — yahan */}
+            {/* Stats row */}
             <div className='flex justify-around my-3'>
             <div>
                 <p className='font-bold'>{userProjectCount(user._id)}</p>

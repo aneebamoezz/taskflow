@@ -54,7 +54,7 @@ export default function AddMemberModal({ isOpen, onClose, onMemberAdded }) {
         <Field label="Email address" type="email" value={form.email} onChange={setField("email")} error={errors.email} autoComplete="off" />
         <Field label="Temporary password" type="password" value={form.password} onChange={setField("password")} error={errors.password} placeholder="Min 8 characters" autoComplete="new-password" />
 
-        {/* Admin sirf member bana sakta hai, is liye role ka option sirf owner ko */}
+        {/* Admins can only create members, so only the owner sees the role option */}
         {user?.role === "owner" && (
           <label className="block mb-4">
             <span className="block text-sm font-medium mb-1">Role <span className="text-red-500">*</span></span>

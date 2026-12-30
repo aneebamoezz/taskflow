@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-// Aakhri diya hua number yaad rakhta hai, maslan { _id: "task", value: 12 }
+// Stores the last number used, e.g. { _id: "task", value: 12 }
 const counterSchema = new mongoose.Schema({
     _id: { type: String, required: true },
     value: { type: Number, default: 0 }
@@ -8,7 +8,7 @@ const counterSchema = new mongoose.Schema({
 
 const Counter = mongoose.model("Counter", counterSchema);
 
-// $inc database ke andar hi +1 karta hai, is liye do tasks ko ek hi number nahi milta
+// $inc adds 1 inside the database, so two tasks never get the same number
 export async function getNextTaskNumber() {
     const counter = await Counter.findOneAndUpdate(
         { _id: "task" },

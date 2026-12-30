@@ -28,7 +28,7 @@ export default function Sidebar({ onAddProject, refreshKey }) {
     fetchProjects();
   }, [refreshKey]);
 
-  // Click outside se dropdown band karo
+  // Close the dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (profileRef.current && !profileRef.current.contains(e.target)) {
@@ -123,7 +123,7 @@ export default function Sidebar({ onAddProject, refreshKey }) {
 
       </nav>
 
-      {/* Profile dropdown — Settings + Logout ki jagah */}
+      {/* Profile dropdown with Settings and Logout */}
       <div className="p-2 border-t relative" ref={profileRef}>
         <button
           onClick={() => setProfileMenuOpen(!profileMenuOpen)}

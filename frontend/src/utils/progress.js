@@ -1,4 +1,4 @@
-// Project ke kitne % tasks complete hain (0 se 100)
+// Percentage of the project's tasks that are completed (0 to 100)
 export const getProgress = (tasks, projectId) => {
   const projectTasks = tasks.filter((task) => task.project?._id === projectId);
   if (projectTasks.length === 0) return 0;

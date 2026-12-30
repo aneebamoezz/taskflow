@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 const AuthContext = createContext();
 
-// Login "id" bhejta hai, baqi endpoints "_id". Hum hamesha "id" rakhte hain.
+// Login returns "id" but other endpoints return "_id". We always keep "id".
 const withId = (user) => user ? { ...user, id: user.id || user._id } : null;
 
 export const AuthProvider = ({ children }) => {

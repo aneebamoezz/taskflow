@@ -11,7 +11,7 @@ import TeamPage from './pages/TeamPage'
 import SettingPage from './pages/SettingPage'
 
 
-// Ab Layout ko yahan wrap kar rahe hain — sirf EK BAAR mount hoga
+// Layout wraps all protected routes here, so it only mounts once
 const ProtectedLayout = () => {
   const { token } = useAuth();
   return token ? (
@@ -32,7 +32,7 @@ function App() {
           <Route path="/login" element={< LoginPage />} />
           <Route path="/register" element={< RegisterPage />} />
 
-          {/* Sab protected routes ab ProtectedLayout ke andar nested hain */}
+          {/* All protected routes are nested inside ProtectedLayout */}
           <Route element={<ProtectedLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/projects" element={<ProjectPage />} />
