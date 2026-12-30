@@ -25,6 +25,11 @@ const activitySchema = new mongoose.Schema({
 
 const taskSchema = new mongoose.Schema(
     {
+        number: {
+            type: Number,
+            unique: true,
+            sparse: true
+        },
         title: {
             type: String,
             required: true

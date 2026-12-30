@@ -1,4 +1,5 @@
 import Project from "../models/Project.js";
+import { validateProject } from "../utils/validate.js";
 
 export async function getAllProject(req, res) {
     try {
@@ -30,7 +31,10 @@ export async function getProjectById(req, res) {
 
 export async function createProject (req, res) {
     try {
-    const { name, members, description, owner, status, dueDate } = req.body;
+    const validationError = validateProject(req.body);
+    if (validationError) return res.status(400).json({ message: validationError });
+
+    const { name, members, description, status, dueDate } = req.body;
 
     const project = new Project({
       name,
@@ -51,6 +55,9 @@ export async function createProject (req, res) {
 
 export async function updateProject (req, res){
     try {
+        const validationError = validateProject(req.body, true)
+        if(validationError) return res.status(400).json({message: validationError})
+
         const { name, members, description, status, dueDate } = req.body;
         
         const project = await Project.findById(req.params.id)

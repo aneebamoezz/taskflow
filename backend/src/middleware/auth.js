@@ -9,7 +9,6 @@ const protect = async (req, res, next) => {
         }
 
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        // console.log("decoded user:", decoded);
         req.user = decoded;
         next();
     } catch (error) {

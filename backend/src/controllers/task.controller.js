@@ -1,13 +1,19 @@
 import Task from "../models/Task.js";
 import Project from "../models/Project.js";
 import User from "../models/User.js";
+import { getNextTaskNumber } from "../models/Counter.js";
+import { validateComment, validateTask } from "../utils/validate.js";
 
 export async function getAllTask(req, res) {
     try {
         const filter = req.query.projectId 
             ? { project: req.query.projectId }
             : {};
-        const task = await Task.find(filter).populate("project", "name").populate("assignedTo", "name");
+        const task = await Task.find(filter)
+            .populate("project", "name")
+            .populate("assignedTo", "name")
+            .populate("comments.user", "name")
+            .populate("activity.user", "name");
         res.status(200).json(task)
     } catch (error) {
         console.log("Error in getAllTask controller", error);
@@ -31,7 +37,9 @@ export async function getTaskById(req, res) {
 
 export async function addComment(req, res) {
     try {
-        console.log("addComment called", req.params.id, req.body);
+        const validationError = validateComment(req.body);
+        if (validationError) return res.status(400).json({ message: validationError });
+
         const { text } = req.body;
         const task = await Task.findById(req.params.id);
         if (!task) return res.status(404).json({ message: "Task not found" });
@@ -52,9 +60,13 @@ export async function addComment(req, res) {
 
 export async function createTask (req, res) {
     try {
+    const validationError = validateTask(req.body);
+    if (validationError) return res.status(400).json({ message: validationError });
+
     const { title, description, project, assignedTo, status, priority, dueDate } = req.body;
 
     const task = new Task({
+      number: await getNextTaskNumber(),
       title,
       description,
       project,
@@ -62,7 +74,7 @@ export async function createTask (req, res) {
       status,
       priority,
       dueDate,
-      activity: [{ user: req.user._id, action: "Task created" }]
+      activity: [{ user: req.user.id, action: "Task created" }]
     });
 
     const savedTask = await task.save();
@@ -75,6 +87,9 @@ export async function createTask (req, res) {
 
 export async function updateTask (req, res){
     try {
+        const validationError = validateTask(req.body, true)
+        if(validationError) return res.status(400).json({message: validationError})
+
         const { title, description, project, assignedTo, status, priority, dueDate } = req.body;
 
         const task = await Task.findById(req.params.id)
@@ -144,6 +159,9 @@ export async function deleteComment(req, res) {
 
 export async function editComment(req, res) {
   try {
+    const validationError = validateComment(req.body);
+    if (validationError) return res.status(400).json({ message: validationError });
+
     const task = await Task.findById(req.params.id);
     if (!task) return res.status(404).json({ message: "Task not found" });
 

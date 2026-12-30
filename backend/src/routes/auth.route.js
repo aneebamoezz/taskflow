@@ -1,5 +1,5 @@
 import express from "express";
-import { changePassword, deleteAccount, deleteUser, getMe, getUsers, loginUser, registerUser, removeAvatar, updateAvatar, updateProfile } from "../controllers/auth.controller.js";
+import { changePassword, deleteAccount, deleteUser, getMe, getUsers, loginUser, registerUser, removeAvatar, updateAvatar, updateNotifications, updateProfile } from "../controllers/auth.controller.js";
 import protect from "../middleware/auth.js";
 import authorizeRoles from "../middleware/role.js";
 import upload from "../config/multer.js";
@@ -15,6 +15,7 @@ router.put("/avatar", protect, upload.single("avatar"), updateAvatar);
 router.delete("/avatar", protect, upload.single("avatar"), removeAvatar);
 router.put("/change-password", protect, changePassword);
 router.put("/change-profile", protect, updateProfile);
+router.put("/notifications", protect, updateNotifications);
 router.delete("/delete-account", protect, deleteAccount);
 
 export default router;
