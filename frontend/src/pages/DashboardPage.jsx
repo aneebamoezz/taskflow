@@ -2,6 +2,7 @@ import api from '@/api/axios';
 import NewProjectModal from '@/components/NewProjectModal';
 import TaskDetailModal from '@/components/TaskDetailModal';
 import { formatTaskCode } from '@/utils/taskCode';
+import { getProgress } from '@/utils/progress';
 import { confirmAction } from '@/utils/alert';
 import { AlertCircle, CheckCircle2, FolderKanban, ListTodo, MoreVertical, Plus, Users } from 'lucide-react';
 import React, { useEffect, useState } from 'react'
@@ -49,13 +50,6 @@ export default function DashboardPage() {
   const overdueCount = tasks.filter(t => t.status !== "done" && t.dueDate && new Date(t.dueDate) < startOfToday).length;
 
   const activeProjects = projects.filter(p => p.status === "active");
-
-  // Project ke kitne % tasks complete hain
-  const getProgress = (projectId) => {
-    const projectTasks = tasks.filter(t => t.project?._id === projectId);
-    if (projectTasks.length === 0) return 0;
-    return Math.round((projectTasks.filter(t => t.status === "done").length / projectTasks.length) * 100);
-  }
 
   const recentTasks = [...tasks].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5);
 
@@ -173,10 +167,10 @@ export default function DashboardPage() {
 
                 <div className="flex justify-between text-xs text-muted-foreground mt-4 mb-1">
                   <span>Progress</span>
-                  <span>{getProgress(project._id)}%</span>
+                  <span>{getProgress(tasks, project._id)}%</span>
                 </div>
                 <div className="bg-muted rounded-full h-1.5 overflow-hidden">
-                  <div className="bg-green-500 h-full rounded-full" style={{ width: `${getProgress(project._id)}%` }}></div>
+                  <div className="bg-green-500 h-full rounded-full" style={{ width: `${getProgress(tasks, project._id)}%` }}></div>
                 </div>
 
                 <div className="mt-4 flex items-center justify-between">
