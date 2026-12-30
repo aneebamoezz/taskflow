@@ -27,6 +27,15 @@ const userSchema = new mongoose.Schema(
         avatar: {
             type: String,
         },
+        passwordChangedAt: {
+            type: Date,
+        },
+        notifications: {
+            taskAssigned: { type: Boolean, default: true },
+            dueReminder: { type: Boolean, default: true },
+            projectUpdates: { type: Boolean, default: false },
+            memberJoined: { type: Boolean, default: true },
+        },
     },
     { timestamps: true }
 );

@@ -1,6 +1,8 @@
 import api from "@/api/axios";
 import NewTaskModal from "@/components/NewTaskModal";
+import TaskCode from "@/components/TaskCode";
 import TaskDetailModal from "@/components/TaskDetailModal";
+import { useAuth } from "@/context/AuthContext";
 import { confirmAction } from "@/utils/alert";
 import { LayoutGrid, List, MoreVertical } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -9,19 +11,30 @@ import { useOutletContext, useParams } from "react-router-dom";
 
 export default function TaskPage() {
   const { setHeaderConfig } = useOutletContext();
+  const { user } = useAuth();
+  const canDelete = ["owner", "admin"].includes(user?.role);
   const [tasks, setTasks] = useState([]);
   const [view, setView] = useState("kanban");
   const [showModal, setShowModal] = useState(false);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all")
-  const [selectedTask, setSelectedTask] = useState(null)
+  const [selectedTask, setSelectedTask] = useState(null) // detail panel
+  const [editTask, setEditTask] = useState(null) // edit modal
   const [isOpenModal, setIsOpenModal] = useState(false);
   const [openId, setOpenId] = useState(null);
   const { projectId } = useParams();
 
   const fetchTasks = async () => {
-    const res = await api.get(`/tasks?projectId=${projectId}`);
-    setTasks(res.data);
+    try {
+      const res = await api.get(`/tasks?projectId=${projectId}`);
+      setTasks(res.data);
+      return res.data;
+    } catch (error) {
+      console.log("Error fetching tasks", error);
+      setTasks([]);
+      toast.error(error.response?.data?.message || "Failed to load tasks");
+      return null;
+    }
   }
 
   useEffect(() => { fetchTasks(); }, [projectId]);
@@ -36,9 +49,33 @@ export default function TaskPage() {
         toast.success("Task deleted successfully!")
       } catch (error) {
         console.log("Error in handleDelete", error);
-        toast.error("Failed to delete Task")
+        toast.error(error.response?.data?.message || "Failed to delete Task")
       }
     }
+
+  const handleStatusChange = async (id, status) => {
+    const previous = tasks.find((t) => t._id === id)?.status;
+    const setStatus = (value) => setTasks((prev) => prev.map((t) => t._id === id ? { ...t, status: value } : t));
+
+    setStatus(status); // card foran naye column mein chala jaye
+    try {
+      await api.put(`/tasks/${id}`, { status });
+      toast.success("Status updated!");
+    } catch (error) {
+      console.log("Error in handleStatusChange", error);
+      setStatus(previous); // save na ho to card wapas
+      toast.error(error.response?.data?.message || "Failed to update status");
+    }
+  }
+
+  const statusSelect = (task) => (
+    <select aria-label="Status" value={task.status} onChange={(e) => handleStatusChange(task._id, e.target.value)}
+      className="border rounded-md px-2 h-7 text-xs bg-card text-foreground cursor-pointer">
+      <option value="todo">To do</option>
+      <option value="inprogress">In Progress</option>
+      <option value="done">Completed</option>
+    </select>
+  );
 
   const filterTasks = tasks.filter(task => {
     const matchSearch = task.title.toLowerCase().includes(search.toLowerCase());
@@ -54,43 +91,28 @@ export default function TaskPage() {
   const completed = filterTasks.filter(t => t.status === "done");
 
   const TaskCard = ({ task }) => (
-    <div className="border rounded-md p-4 bg-card my-2 relative">
-      <div className="flex justify-between items-center">
-        <h3 className="font-semibold">{task.title}</h3>
-        <span className={`px-2 py-1 rounded-md text-xs font-medium ${
-          task.priority === "high" ? "text-orange-600 bg-orange-100" :
-          task.priority === "med" ? "text-yellow-600 bg-yellow-100" :
-          "text-blue-600 bg-blue-100"
-        }`}>
-          {task.priority === "high" ? "High" : task.priority === "med" ? "Med" : "Low"}
-        </span>
-        <button onClick={() => setOpenId(openId === task._id ? null : task._id)}
-          className="text-muted-foreground hover:text-foreground p-1 rounded hover:bg-accent">
+    <div className="border rounded-lg p-3 bg-card shadow-sm my-2 relative">
+      <div className="flex justify-between items-center min-h-6">
+        <TaskCode number={task.number} projectName={task.project?.name} />
+        <button aria-label="Task options" onClick={() => setOpenId(openId === task._id ? null : task._id)}
+          className="ml-auto text-muted-foreground hover:text-foreground p-1 rounded hover:bg-accent cursor-pointer">
           <MoreVertical size={16} />
         </button>
 
         {openId === task._id && (
-          <div className='absolute right-0 top-8 bg-card border rounded-md shadow-md z-20 w-32'>
-            <button onClick={() => { setSelectedTask(task); setIsOpenModal(true); setOpenId(null); }} className='w-full text-left px-3 py-2 text-sm hover:bg-accent'>Edit</button>
-            <button onClick={(e) => handleDelete(e, task._id)}
-              className='w-full text-left px-3 py-2 text-sm text-red-500 hover:bg-accent'>Delete</button>
+          <div className='absolute right-3 top-10 bg-card border rounded-md shadow-md z-20 w-32 overflow-hidden'>
+            <button onClick={() => { setEditTask(task); setIsOpenModal(true); setOpenId(null); }} className='w-full text-left px-3 py-2 text-sm hover:bg-accent cursor-pointer'>Edit</button>
+            {canDelete && <button onClick={(e) => { setOpenId(null); handleDelete(e, task._id); }}
+              className='w-full text-left px-3 py-2 text-sm text-red-500 hover:bg-accent cursor-pointer'>Delete</button>}
           </div>
         )}
       </div>
-      <p className="text-sm text-muted-foreground mt-1">{task.description}</p>
-      <div className="bg-gray-200 rounded-full h-2 mt-3">
-        <div className="bg-green-500 h-2 rounded-full w-1/4"></div>
-      </div>
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground mt-2">
-        {task.dueDate ? `Due ${new Date(task.dueDate).toLocaleDateString()}` : "No due date"}
-      </p>
-      <button 
-        onClick={() => setSelectedTask(task)}
-        className='text-xs text-primary mt-2 hover:underline cursor-pointer'
-      >
-        View detail →
-      </button>
+      <h3 className="font-semibold capitalize break-words mt-1">{task.title}</h3>
+      <div className="flex items-center justify-between mt-3">
+        {statusSelect(task)}
+        <button onClick={() => setSelectedTask(task)} className='text-xs text-primary hover:underline cursor-pointer'>
+          View detail →
+        </button>
       </div>
     </div>
   );
@@ -127,7 +149,7 @@ export default function TaskPage() {
   return (
     <>
     {openId && (
-      <div class="fixed inset-0 z-0" onClick={() => setOpenId(null)} />
+      <div className="fixed inset-0 z-0" onClick={() => setOpenId(null)} />
     )}
       <div className="flex items center gap-2 mb-4">
         <input type="text" placeholder="Search..." 
@@ -146,11 +168,11 @@ export default function TaskPage() {
 
       {view === "kanban" && (
         <div className="grid grid-cols-3 gap-4">
-          <div className="bg-gray-100 rounded-lg p-3 min-h-[400px]">
+          <div className="bg-muted rounded-lg p-3 min-h-[400px]">
             <div className="flex items-center gap-2 mb-3">
               <span className="w-2 h-2 rounded-full bg-gray-400"></span>
               <h3 className="font-medium text-sm">To do</h3>
-              <span className="bg-white text-xs px-2 py-0.5 rounded-full">{todo.length}</span>
+              <span className="bg-card text-xs px-2 py-0.5 rounded-full">{todo.length}</span>
             </div>
             {todo.map((task) => <TaskCard key={task._id} task={task} />)}
             <button onClick={() => setShowModal(true)} className="w-full text-left text-sm px-3 py-2 text-muted-foreground hover:bg-accent rounded-md mt-2">
@@ -158,11 +180,11 @@ export default function TaskPage() {
             </button>
           </div>
 
-          <div className="bg-gray-100 rounded-lg p-3 min-h-[400px]">
+          <div className="bg-muted rounded-lg p-3 min-h-[400px]">
             <div className="flex items-center gap-2 mb-3">
               <span className="w-2 h-2 rounded-full bg-yellow-400"></span>
               <h3 className="font-medium text-sm">In Progress</h3>
-              <span className="bg-white text-xs px-2 py-0.5 rounded-full">{inProgress.length}</span>
+              <span className="bg-card text-xs px-2 py-0.5 rounded-full">{inProgress.length}</span>
             </div>
             {inProgress.map((task) => <TaskCard key={task._id} task={task} />)}
             <button onClick={() => setShowModal(true)} className="w-full text-left text-sm px-3 py-2 text-muted-foreground hover:bg-accent rounded-md mt-2">
@@ -170,11 +192,11 @@ export default function TaskPage() {
             </button>
           </div>
 
-          <div className="bg-gray-100 rounded-lg p-3 min-h-[400px]">
+          <div className="bg-muted rounded-lg p-3 min-h-[400px]">
             <div className="flex items-center gap-2 mb-3">
               <span className="w-2 h-2 rounded-full bg-green-500"></span>
               <h3 className="font-medium text-sm">Completed</h3>
-              <span className="bg-white text-xs px-2 py-0.5 rounded-full">{completed.length}</span>
+              <span className="bg-card text-xs px-2 py-0.5 rounded-full">{completed.length}</span>
             </div>
             {completed.map((task) => <TaskCard key={task._id} task={task} />)}
             <button onClick={() => setShowModal(true)} className="w-full text-left text-sm px-3 py-2 text-muted-foreground hover:bg-accent rounded-md mt-2">
@@ -193,9 +215,11 @@ export default function TaskPage() {
                   task.status === "todo" ? "bg-gray-400" : 
                   task.status === "inprogress" ? "bg-yellow-400" : "bg-green-500"
                 }`} />
-                <span className="text-sm font-medium">{task.title}</span>
+                <TaskCode number={task.number} projectName={task.project?.name} />
+                <button onClick={() => setSelectedTask(task)} className="text-sm font-medium capitalize hover:underline cursor-pointer">{task.title}</button>
               </div>
               <div className="flex items-center gap-3">
+                {statusSelect(task)}
                 <span className={`px-2 py-0.5 rounded text-xs font-medium ${
                   task.priority === "high" ? "text-orange-600 bg-orange-100" :
                   task.priority === "med" ? "text-yellow-600 bg-yellow-100" :
@@ -213,9 +237,9 @@ export default function TaskPage() {
 
                     {openId === task._id && (
                       <div className='absolute right-0 top-8 bg-card border rounded-md shadow-md z-20 w-32'>
-                        <button onClick={() => { setSelectedTask(task); setIsOpenModal(true); setOpenId(null); }} className='w-full text-left px-3 py-2 text-sm hover:bg-accent'>Edit</button>
-                        <button onClick={(e) => handleDelete(e, task._id)}
-                          className='w-full text-left px-3 py-2 text-sm text-red-500 hover:bg-accent'>Delete</button>
+                        <button onClick={() => { setEditTask(task); setIsOpenModal(true); setOpenId(null); }} className='w-full text-left px-3 py-2 text-sm hover:bg-accent'>Edit</button>
+                        {canDelete && <button onClick={(e) => handleDelete(e, task._id)}
+                          className='w-full text-left px-3 py-2 text-sm text-red-500 hover:bg-accent'>Delete</button>}
                       </div>
                     )}
               </div>
@@ -235,17 +259,16 @@ export default function TaskPage() {
 
       <TaskDetailModal task={selectedTask} onClose={() => setSelectedTask(null)} 
       onCommentAdded={async ()=> {
-        await fetchTasks();
-        const res = await api.get(`/tasks?projectId=${projectId}`);
-        const updated = res.data.find(t => t._id === selectedTask._id);
-        setSelectedTask(updated)
+        const latest = await fetchTasks();
+        const updated = latest?.find(t => t._id === selectedTask._id);
+        if (updated) setSelectedTask(updated)
       }}
       />
       <NewTaskModal
        isOpen={isOpenModal}
-       onClose={() => {setIsOpenModal(false); setSelectedTask(null) ; }}
+       onClose={() => {setIsOpenModal(false); setEditTask(null); }}
        onTaskCreated={fetchTasks}
-       task={selectedTask}
+       task={editTask}
       />
     </>
   )

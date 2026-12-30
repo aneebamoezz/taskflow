@@ -1,5 +1,6 @@
 import api from '@/api/axios';
 import NewProjectModal from '@/components/NewProjectModal';
+import { getProgress } from '@/utils/progress';
 import { confirmAction } from '@/utils/alert';
 import { MoreVertical } from 'lucide-react';
 import React, { useEffect, useState } from 'react'
@@ -7,9 +8,10 @@ import toast from 'react-hot-toast';
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 
 export default function ProjectPage() {
-  const { setHeaderConfig } = useOutletContext();
+  const { setHeaderConfig, refreshProjects } = useOutletContext();
 
   const [projects, setProjects] = useState([]);
+  const [tasks, setTasks] = useState([]); // progress ke liye
   const [loading, setLoading] = useState(false);
   const [openId, setOpenId] = useState(null);
   const [search, setSearch] = useState("");
@@ -31,7 +33,6 @@ export default function ProjectPage() {
   const fetchProjects = async () => {
     try {
       const res = await api.get("/projects");
-      console.log(res.data);
       setProjects(res.data);
     } catch (error) {
       console.log("Error fetching data");
@@ -42,6 +43,16 @@ export default function ProjectPage() {
     }
   }
 
+  const fetchTasks = async () => {
+    try {
+      const res = await api.get("/tasks");
+      setTasks(res.data);
+    } catch (error) {
+      console.log("Error fetching tasks", error);
+      toast.error("Failed to load progress");
+    }
+  }
+
   const handleDelete = async (e, id) => {
     const confirmed = await confirmAction("Are you sure you want to delete this project?");
     if (!confirmed) return;
@@ -49,10 +60,11 @@ export default function ProjectPage() {
     try {
       await api.delete(`/projects/${id}`);
       setProjects((prev) => prev.filter((p) => p._id !== id));
+      refreshProjects();
       toast.success("Project deleted successfully!")
     } catch (error) {
       console.log("Error in handleDelete", error);
-      toast.error("Failed to delete Project")
+      toast.error(error.response?.data?.message || "Failed to delete Project")
     }
   }
 
@@ -64,6 +76,7 @@ export default function ProjectPage() {
 
   useEffect(() => {
     fetchProjects();
+    fetchTasks();
   }, []);
 
   useEffect(() => {
@@ -107,8 +120,8 @@ export default function ProjectPage() {
             {filteredProjects.map((project) => (
               <div key={project._id} onClick={() => navigate(`/projects/${project._id}/tasks`)} className="border rounded-md p-4 bg-card relative">
                 <div className="flex justify-between items-center">
-                  <h3 className="font-semibold">{project.name}</h3>
-                  <div className="flex items-center gap-2">
+                  <h3 className="font-semibold capitalize">{project.name}</h3>
+                  <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                     <span className={`px-2 py-1 rounded-md text-xs font-medium ${project.status === "active" ? "text-green-600 bg-green-100" :
                       project.status === "review" ? "text-orange-600 bg-orange-100" :
                         project.status === "done" ? "text-blue-600 bg-blue-100" :
@@ -132,9 +145,13 @@ export default function ProjectPage() {
                     )}
                   </div>
                 </div>
-                <p className="text-sm text-muted-foreground mt-1">{project.description}</p>
-                <div className="bg-gray-200 rounded-full h-2 mt-3">
-                  <div className="bg-green-500 h-2 rounded-full w-1/4"></div>
+                <p className="text-sm text-muted-foreground mt-1 first-letter:uppercase">{project.description}</p>
+                <div className="flex justify-between text-xs text-muted-foreground mt-3 mb-1">
+                  <span>Progress</span>
+                  <span>{getProgress(tasks, project._id)}%</span>
+                </div>
+                <div className="bg-muted rounded-full h-1.5 overflow-hidden">
+                  <div className="bg-green-500 h-full rounded-full" style={{ width: `${getProgress(tasks, project._id)}%` }}></div>
                 </div>
                 <div className="mt-2 flex items-center justify-between">
                   <div className="flex items-center">
@@ -160,7 +177,7 @@ export default function ProjectPage() {
       <NewProjectModal
         isOpen={isOpenModal}
         onClose={() => { setIsOpenModal(false); setSelectedProject(null); }}
-        onProjectCreated={fetchProjects}
+        onProjectCreated={() => { fetchProjects(); refreshProjects(); }}
         project={selectedProject}
       />
     </>

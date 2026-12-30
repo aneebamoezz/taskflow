@@ -84,6 +84,7 @@
 }
 
 .dark {
+    color-scheme: dark; /* date aur select ke browser icons bhi dark */
     --background: oklch(0.15 0.02 270);
     --foreground: oklch(0.95 0.01 270);
     --card: oklch(0.2 0.03 270);

@@ -5,11 +5,15 @@ import { confirmAction } from '@/utils/alert';
 import React, { useEffect, useState } from 'react'
 import toast from 'react-hot-toast';
 import NewProjectModal from '@/components/NewProjectModal';
+import AddMemberModal from '@/components/AddMemberModal';
 
 export default function TeamPage() {
-    const { setHeaderConfig } = useOutletContext();
+    const { setHeaderConfig, refreshProjects } = useOutletContext();
 
     const [isOpenModal, setIsOpenModal] = useState(false);
+    const [showAddMember, setShowAddMember] = useState(false);
+    const { user: currentUser } = useAuth();
+    const canAddMember = ["owner", "admin"].includes(currentUser?.role);
 
     const fetchProjects = async () => {
         const projectData = await api.get("/projects");
@@ -17,16 +21,25 @@ export default function TeamPage() {
     };
 
     useEffect(() => {
-        setHeaderConfig({ title: "Team", onProjectCreated: fetchProjects, setIsOpenModal, actionButton: null, viewToggle: null });
-    }, []);
+        setHeaderConfig({
+            title: "Team",
+            onProjectCreated: fetchProjects,
+            setIsOpenModal,
+            viewToggle: null,
+            // Sirf admin/owner naya member bana sakte hain
+            actionButton: canAddMember ? (
+                <button onClick={() => setShowAddMember(true)} className="bg-primary text-primary-foreground rounded-md cursor-pointer px-3 py-1.5 text-sm m-2">
+                    + Add member
+                </button>
+            ) : null,
+        });
+    }, [canAddMember]);
 
 
     const [users, setUsers] = useState([]);
     const [tasks, setTasks] = useState([]);
     const [projects, setProjects] = useState([]);
     const [selectedMember, setSelectedMember] = useState(null);
-
-    const { user: currentUser } = useAuth();
 
     useEffect(() => {
         const fetchData = async () => {
@@ -73,7 +86,7 @@ export default function TeamPage() {
         toast.success("User deleted successfully!")
         } catch (error) {
         console.log("Error in handleRemoveUser", error);
-        toast.error("Failed to delete User")
+        toast.error(error.response?.data?.message || "Failed to delete User")
         }
     }
 
@@ -108,7 +121,7 @@ export default function TeamPage() {
             <div className='w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center text-lg font-bold mx-auto mb-2'>
             {user.name?.charAt(0).toUpperCase()}
             </div>
-            <p className='font-semibold'>{user.name}</p>
+            <p className='font-semibold capitalize'>{user.name}</p>
             <span className={`text-xs px-2 py-0.5 rounded-full ${
                 user.role === 'admin' 
                     ? 'bg-purple-100 text-purple-700' 
@@ -140,7 +153,7 @@ export default function TeamPage() {
             {/* Buttons */}
             <div className='flex gap-2 justify-center mt-2'>
             <button onClick={() => setSelectedMember(user)} className='cursor-pointer border rounded px-3 py-1 text-xs'>View tasks</button>
-            {currentUser?.role === 'admin' && currentUser?.id !== user._id && (
+            {(currentUser?.role === "owner" || (currentUser?.role === "admin" && user.role !== "owner")) && currentUser?.id !== user._id && (
                 <button onClick={(e) => handleRemoveUser(e, user._id)} className='cursor-pointer border border-red-200 text-red-500 rounded px-3 py-1 text-xs'>
                     Remove
                 </button>
@@ -166,10 +179,15 @@ export default function TeamPage() {
                 </div>
             </div>
         )}
+        <AddMemberModal
+            isOpen={showAddMember}
+            onClose={() => setShowAddMember(false)}
+            onMemberAdded={(newUser) => setUsers((prev) => [...prev, newUser])}
+        />
         <NewProjectModal
             isOpen={isOpenModal}
             onClose={() => setIsOpenModal(false)}
-            onProjectCreated={fetchProjects}
+            onProjectCreated={() => { fetchProjects(); refreshProjects(); }}
             project={null}
         />
     </>

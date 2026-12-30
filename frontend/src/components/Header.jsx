@@ -6,7 +6,7 @@ export default function Header({ setIsOpenModal, title, actionButton, viewToggle
   const { theme, toggleTheme } = useTheme();
 
   return (
-    <div className='flex justify-between items-center px-4 border-b'>
+    <div className='flex justify-between items-center px-4 min-h-14 border-b'>
       <h1 className='text-xl font-medium'>{title}</h1>
       <div className='items-center flex gap-2'>
 

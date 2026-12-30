@@ -1,6 +1,7 @@
 import User from "../models/User.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken"
+import { validateProfile } from "../utils/validate.js"
 
 //register
 export const registerUser = async (req, res) => {
@@ -16,19 +17,24 @@ export const registerUser = async (req, res) => {
         //hash password
         const hashedPassword = await bcrypt.hash(password, 10)
 
+        //first user becomes owner, everyone else is a member
+        const userCount = await User.countDocuments()
+        const role = userCount === 0 ? "owner" : "member"
+
         //create user
         const user = await User.create({
             name,
             email,
             password: hashedPassword,
+            role,
         })
 
         //generate token
-        const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
+        const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, {
             expiresIn: "7d"
         });
 
-        res.status(201).json({ token, user: {id: user._id, name: user.name, email: user.email } })
+        res.status(201).json({ token, user: { id: user._id, name: user.name, email: user.email, role: user.role, avatar: user.avatar } })
     } catch (error) {
         res.status(500).json({message: error.message})
     }
@@ -83,10 +89,56 @@ export const getUsers = async (req, res) => {
     }
 }
 
+// Admin/owner Team page se naya account banate hain (route par authorizeRoles hai)
+export const createUser = async (req, res) => {
+    try {
+        const validationError = validateProfile(req.body);
+        if (validationError) return res.status(400).json({ message: validationError });
+
+        const { password, role = "member" } = req.body;
+        const name = req.body.name.trim();
+        const email = req.body.email.trim();
+
+        if (typeof password !== "string" || password.length < 8) {
+            return res.status(400).json({ message: "Password must be at least 8 characters" });
+        }
+        if (!["admin", "member"].includes(role)) {
+            return res.status(400).json({ message: "Invalid role" });
+        }
+        if (role === "admin" && req.user.role !== "owner") {
+            return res.status(403).json({ message: "Only the owner can create an admin" });
+        }
+
+        const existingUser = await User.findOne({ email });
+        if (existingUser) return res.status(400).json({ message: "Email is already in use" });
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+        const user = await User.create({ name, email, password: hashedPassword, role });
+
+        // Password (hash bhi) response mein kabhi nahi bhejte
+        res.status(201).json({ _id: user._id, name: user.name, email: user.email, role: user.role, createdAt: user.createdAt });
+    } catch (error) {
+        console.log("Error in createUser controller", error);
+        res.status(500).json({ message: "Internal server error" });
+    }
+}
+
 export async function deleteUser(req, res) {
     try {
-        const deleteUser = await User.findByIdAndDelete(req.params.id)
-        if(!deleteUser) return res.status(404).json({message: "User not found"})
+        const user = await User.findById(req.params.id)
+        if(!user) return res.status(404).json({message: "User not found"})
+
+        // Apna account Settings se delete hota hai, yahan se nahi
+        if(user._id.toString() === req.user.id) {
+            return res.status(400).json({message: "You cannot remove yourself"})
+        }
+
+        // Owner ko sirf owner hata sakta hai, admin nahi
+        if(user.role === "owner" && req.user.role !== "owner") {
+            return res.status(403).json({message: "Admin cannot delete the owner"})
+        }
+
+        await user.deleteOne()
         res.status(200).json({message: "User deleted successfully"})
     }   catch (error) {
         console.log("Error in deleteUser controller", error);
@@ -128,21 +180,30 @@ export const changePassword = async (req, res) => {
     try {
         const { currentPassword, newPassword } = req.body;
 
-        const user = await User.findById(req.user.id);
         if (!currentPassword) {
-            return res.status(400).json({ message: "Invalid password" })
+            return res.status(400).json({ message: "Current password is required" })
         }
+        if (typeof newPassword !== "string" || newPassword.length < 8) {
+            return res.status(400).json({ message: "New password must be at least 8 characters" })
+        }
+        if (newPassword === currentPassword) {
+            return res.status(400).json({ message: "New password must be different from current password" })
+        }
+
+        const user = await User.findById(req.user.id);
+        if (!user) return res.status(404).json({ message: "User not found" });
 
         const isMatchPassword = await bcrypt.compare(currentPassword, user.password);
         if (!isMatchPassword) {
-            return res.status(400).json({ message: "Invalid Credentials" })
+            return res.status(400).json({ message: "Current password is incorrect" })
         }
 
         const hashedPassword = await bcrypt.hash(newPassword, 10);
         user.password = hashedPassword;
+        user.passwordChangedAt = new Date();
         await user.save();
 
-        return res.status(200).json({ message: "Password updated successfully" });
+        return res.status(200).json({ message: "Password updated successfully", passwordChangedAt: user.passwordChangedAt });
     }
     catch (error) {
         res.status(500).json({ message: error.message });
@@ -151,7 +212,16 @@ export const changePassword = async (req, res) => {
 
 export const updateProfile = async (req, res) => {
     try {
-        const { name, email } = req.body;
+        const validationError = validateProfile(req.body);
+        if (validationError) return res.status(400).json({ message: validationError });
+
+        const name = req.body.name.trim();
+        const email = req.body.email.trim();
+
+        // Yeh email kisi aur user ki to nahi?
+        const emailTaken = await User.findOne({ email, _id: { $ne: req.user.id } });
+        if (emailTaken) return res.status(400).json({ message: "Email is already in use" });
+
         const user = await User.findByIdAndUpdate(
             req.user.id,
             { name, email },
@@ -161,6 +231,24 @@ export const updateProfile = async (req, res) => {
         res.status(200).json(user);
     } catch (error) {
         res.status(500).json({ message: error.message })
+    }
+}
+
+export const updateNotifications = async (req, res) => {
+    try {
+        // Sirf yeh 4 settings badal sakti hain, body ki baqi cheezein ignore
+        const allowed = ["taskAssigned", "dueReminder", "projectUpdates", "memberJoined"];
+        const changes = {};
+        for (const key of allowed) {
+            if (typeof req.body?.[key] === "boolean") changes[`notifications.${key}`] = req.body[key];
+        }
+        if (Object.keys(changes).length === 0) return res.status(400).json({ message: "Nothing to update" });
+
+        const user = await User.findByIdAndUpdate(req.user.id, { $set: changes }, { new: true });
+        if (!user) return res.status(404).json({ message: "User not found" });
+        res.status(200).json(user.notifications);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
     }
 }
 
@@ -174,12 +262,17 @@ export const deleteAccount = async (req, res) => {
         }
         
         if (!password) {
-            return res.status(400).json({ message: "Invalid password" })
+            return res.status(400).json({ message: "Password is required" })
         }
 
         const isMatchPassword = await bcrypt.compare(password, user.password);
         if (!isMatchPassword) {
-            return res.status(400).json({ message: "Invalid Credentials" })
+            return res.status(400).json({ message: "Password is incorrect" })
+        }
+
+        // Owner chala jaye to app mein koi owner nahi bachega
+        if (user.role === "owner") {
+            return res.status(400).json({ message: "Owner account cannot be deleted" })
         }
 
         await User.findByIdAndDelete(req.user.id);
