@@ -21,7 +21,7 @@ export async function getAllTask(req, res) {
             }
             filter = { project: projectId };
         } else if (!isAdminOrOwner(req.user)) {
-            // Member ko sirf apne projects ke tasks
+            // Members only get tasks from their own projects
             const projectIds = await Project.find({
                 $or: [{ owner: req.user.id }, { members: req.user.id }]
             }).distinct("_id");
@@ -82,7 +82,7 @@ export async function addComment(req, res) {
             .populate("activity.user", "name");
         res.status(201).json(updated);
     } catch (error) {
-        console.log("addComment error:", error); // ← yeh add karo
+        console.log("addComment error:", error);
         res.status(500).json({ message: "Internal server error" });
     }
 }
@@ -143,7 +143,7 @@ export async function updateTask (req, res){
         }
 
         let targetProject = taskProject
-        // Task doosre project mein bhejna ho to us project tak bhi pohanch honi chahiye
+        // Moving a task to another project requires access to that project too
         if(project && project.toString() !== task.project.toString()) {
             const newProject = await Project.findById(project)
             if(!newProject) return res.status(404).json({message: "Project not found"})
@@ -153,7 +153,7 @@ export async function updateTask (req, res){
             targetProject = newProject
         }
 
-        // Purana assignee waisa hi rahe to check nahi, sirf naya assignee ya naya project ho to
+        // Only check when the assignee or project changes, so older tasks can still be edited
         const newAssignee = assignedTo === undefined ? task.assignedTo : assignedTo
         const assigneeChanged = newAssignee?.toString() !== task.assignedTo?.toString()
         if(newAssignee && (assigneeChanged || targetProject !== taskProject)) {

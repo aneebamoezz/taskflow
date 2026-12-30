@@ -1,6 +1,6 @@
-// Purane tasks ko number deta hai (sab se purana pehle). Dobara chalana safe hai:
-// jin tasks ka number hai unhein nahi chherta.
-// Chalane ka tareeqa: backend folder mein  node src/scripts/addTaskNumbers.js
+// Gives existing tasks a number (oldest first). Safe to run again:
+// tasks that already have a number are not changed.
+// To run, from the backend folder:  node src/scripts/addTaskNumbers.js
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 import connectDB from "../config/db.js";
@@ -16,7 +16,7 @@ try {
         const number = await getNextTaskNumber();
         await Task.updateOne({ _id: task._id }, { $set: { number } });
     }
-    console.log(`${tasks.length} tasks ko number mil gaya`);
+    console.log(`${tasks.length} tasks were given a number`);
 } catch (error) {
     console.log("Error in addTaskNumbers", error);
     process.exitCode = 1;

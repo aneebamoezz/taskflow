@@ -57,13 +57,13 @@ export default function TaskPage() {
     const previous = tasks.find((t) => t._id === id)?.status;
     const setStatus = (value) => setTasks((prev) => prev.map((t) => t._id === id ? { ...t, status: value } : t));
 
-    setStatus(status); // card foran naye column mein chala jaye
+    setStatus(status); // move the card to the new column right away
     try {
       await api.put(`/tasks/${id}`, { status });
       toast.success("Status updated!");
     } catch (error) {
       console.log("Error in handleStatusChange", error);
-      setStatus(previous); // save na ho to card wapas
+      setStatus(previous); // move the card back if saving fails
       toast.error(error.response?.data?.message || "Failed to update status");
     }
   }

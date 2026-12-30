@@ -18,7 +18,7 @@ export default function NotificationsSection({ account, onAccountChange }) {
       await api.put("/auth/notifications", { [key]: !previous[key] });
     } catch (error) {
       console.log("Error updating notifications", error);
-      onAccountChange({ notifications: previous }); // save na ho to wapas
+      onAccountChange({ notifications: previous }); // undo if saving fails
       toast.error(error.response?.data?.message || "Failed to save");
     }
   };

@@ -11,7 +11,7 @@ export default function ProjectPage() {
   const { setHeaderConfig, refreshProjects } = useOutletContext();
 
   const [projects, setProjects] = useState([]);
-  const [tasks, setTasks] = useState([]); // progress ke liye
+  const [tasks, setTasks] = useState([]); // used for progress
   const [loading, setLoading] = useState(false);
   const [openId, setOpenId] = useState(null);
   const [search, setSearch] = useState("");
@@ -22,7 +22,7 @@ export default function ProjectPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Sidebar ke "+" se aaye to modal khol do, phir state clear karo (refresh pe dobara na khule)
+  // Open the modal when coming from the Sidebar "+", then clear the state so it does not reopen on refresh
   useEffect(() => {
     if (location.state?.openModal) {
       setIsOpenModal(true);

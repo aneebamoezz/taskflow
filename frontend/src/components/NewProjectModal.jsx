@@ -18,7 +18,7 @@ export default function NewProjectModal({ isOpen, onClose, onProjectCreated, pro
 
     const { user } = useAuth();
 
-    // Project ka owner members ki list mein nahi aata
+    // The project owner is not shown in the members list
     const ownerId = project ? (project.owner?._id || project.owner) : user?.id;
 
     useEffect(() => {
@@ -99,7 +99,7 @@ export default function NewProjectModal({ isOpen, onClose, onProjectCreated, pro
         setLoading(false);
     }
 }
-    // Ghalti hone par field ka border red ho jata hai
+    // The field border turns red when there is an error
     const inputClass = (field) =>
         `w-full border rounded-md pl-3.5 pr-8 bg-background text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 ${
             errors[field] ? "border-red-500 focus:ring-red-200" : "focus:ring-primary/30"
@@ -109,7 +109,7 @@ export default function NewProjectModal({ isOpen, onClose, onProjectCreated, pro
     const star = <span className="text-red-500">*</span>;
     const showError = (field) => errors[field] && <p className="text-xs text-red-500 mt-1">{errors[field]}</p>;
 
-    // User likhna shuru kare to us field ka error hata do
+    // Clear the field's error when the user starts typing
     const clearError = (field) => setErrors((prev) => ({ ...prev, [field]: undefined }));
 
     const availableUsers = users.filter((u) => u._id !== ownerId);
@@ -167,7 +167,7 @@ export default function NewProjectModal({ isOpen, onClose, onProjectCreated, pro
                                 </button>
                                 {membersOpen && (
                                     <>
-                                        {/* Bahar click karne par dropdown band */}
+                                        {/* Close the dropdown on outside click */}
                                         <div className="fixed inset-0 z-10" onClick={() => setMembersOpen(false)} />
                                         <div className="absolute left-0 bottom-full mb-1 z-20 w-64 bg-card border rounded-md shadow-lg max-h-48 overflow-y-auto py-1">
                                             {availableUsers.length === 0 ? (
@@ -197,7 +197,7 @@ export default function NewProjectModal({ isOpen, onClose, onProjectCreated, pro
                         </div>
                         {showError("duedate")}
 
-                        {/* Chune hue members */}
+                        {/* Selected members */}
                         {selectedUsers.length > 0 && (
                             <div className="flex flex-wrap gap-1.5 mt-3">
                                 {selectedUsers.map((u) => (

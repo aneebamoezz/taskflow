@@ -26,7 +26,7 @@ const allTabs = groups.flatMap((group) => group.tabs);
 export default function SettingPage() {
   const { setHeaderConfig } = useOutletContext();
   const [activeTab, setActiveTab] = useState("profile");
-  const [account, setAccount] = useState(null); // notifications aur passwordChangedAt ke liye
+  const [account, setAccount] = useState(null); // used for notifications and passwordChangedAt
 
   useEffect(() => {
     setHeaderConfig({ title: "Settings", actionButton: null, viewToggle: null });

@@ -2,7 +2,7 @@ import { Copy } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { formatTaskCode } from '@/utils/taskCode';
 
-// Task ka number dikhata hai, click karne par copy hota hai
+// Shows the task number and copies it on click
 export default function TaskCode({ number, projectName }) {
   const code = formatTaskCode(number, projectName);
   if (!code) return null;

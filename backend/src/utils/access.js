@@ -1,13 +1,13 @@
 export const isAdminOrOwner = (user) => ["owner", "admin"].includes(user.role);
 
-// Task sirf project ke owner ya members ko assign ho sakta hai
+// A task can only be assigned to the project owner or its members
 export function canBeAssigned(userId, project) {
     const id = userId.toString();
     return project.owner.toString() === id
         || project.members.some((member) => member.toString() === id);
 }
 
-// Project tak pohanch: app ka admin/owner, project ka owner, ya project ka member
+// Project access: app admin/owner, project owner, or project member
 export function canAccessProject(user, project) {
     if (isAdminOrOwner(user)) return true;
     if (!project) return false;

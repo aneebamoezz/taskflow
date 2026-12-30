@@ -32,10 +32,10 @@ export default function Header({ setIsOpenModal, title, actionButton, viewToggle
         </button>
 
         {viewToggle}
-        {/* actionButton jo bhi page pass kare */}
+        {/* Action button passed by the current page */}
         {actionButton}
         
-        {/* New Project button sirf tab jab actionButton nahi */}
+        {/* Show the New Project button only when there is no actionButton */}
         {!actionButton && setIsOpenModal && (
           <button onClick={() => setIsOpenModal(true)} className='bg-primary text-sm m-2 p-2 text-primary-foreground rounded-md cursor-pointer'>
             Add Project

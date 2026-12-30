@@ -23,7 +23,7 @@ const LoginPage = () => {
             login(res.data.user, res.data.token);
             navigate("/dashboard");
         } catch (err) {
-            console.log("Error:", err); // yeh bhi add karo
+            console.log("Error:", err);
             setError("Invalid email or password");
         } finally {
             setLoading(false);
@@ -62,7 +62,7 @@ const LoginPage = () => {
                     </ul>
                 </div>
 
-                {/* Right Panel — form yahan aayega */}
+                {/* Right panel with the login form */}
                 <div className="bg-background flex items-center justify-center p-10">
 
                     <div className="bg-card text-card-foreground p-8 rounded-xl shadow-lg w-full max-w-md">

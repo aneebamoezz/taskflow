@@ -1,7 +1,7 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 
-// Settings ka input: label + red asterisk + error, password ho to eye button bhi
+// Form input with label, red asterisk and error, plus a show/hide button for passwords
 export default function Field({ label, type = "text", value, onChange, error, required = true, ...props }) {
   const [visible, setVisible] = useState(false);
   const isPassword = type === "password";

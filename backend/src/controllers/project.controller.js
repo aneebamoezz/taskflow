@@ -4,7 +4,7 @@ import { validateProject } from "../utils/validate.js";
 
 export async function getAllProject(req, res) {
     try {
-        // Admin/owner sab projects dekhte hain, member sirf apne
+        // Admin/owner see all projects, members only their own
         const filter = isAdminOrOwner(req.user)
             ? {}
             : { $or: [{ owner: req.user.id }, { members: req.user.id }] };

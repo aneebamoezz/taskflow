@@ -3,8 +3,8 @@ import mongoose from "mongoose";
 const isBlank = (value) => typeof value !== "string" || !value.trim();
 const isBadDate = (value) => Boolean(value) && isNaN(new Date(value).getTime());
 
-// Har function pehli ghalti ka message return karta hai, sab theek ho to null.
-// isUpdate = true ho to jo field bheji hi nahi gayi use check nahi karte.
+// Each function returns the first error message, or null if everything is valid.
+// When isUpdate is true, fields that were not sent are not checked.
 export function validateProject({ name, members, description, status, dueDate } = {}, isUpdate = false) {
     const skip = (value) => isUpdate && value === undefined;
 

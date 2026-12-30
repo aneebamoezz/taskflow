@@ -149,7 +149,7 @@ export default function DashboardPage() {
               <div key={project._id} onClick={() => navigate(`/projects/${project._id}/tasks`)} className="border rounded-lg p-4 bg-card shadow-sm relative cursor-pointer hover:shadow-md transition-shadow">
                 <div className="flex justify-between items-center gap-2">
                   <h3 className="font-semibold capitalize truncate">{project.name}</h3>
-                  {/* Menu par click karne se project na khule */}
+                  {/* Clicking the menu should not open the project */}
                   <div onClick={(e) => e.stopPropagation()}>
                     <button aria-label="Project options" onClick={() => setOpenId(openId === project._id ? null : project._id)}
                       className="text-muted-foreground hover:text-foreground p-1 rounded hover:bg-accent cursor-pointer">
@@ -189,7 +189,7 @@ export default function DashboardPage() {
         )}
       </div>
 
-      {/* Recent tasks: click karne par detail panel khulta hai */}
+      {/* Recent tasks: clicking one opens the detail panel */}
       <div className='mt-8'>
         <h2 className='text-lg font-semibold mb-3'>Recent Tasks</h2>
         <div className='border rounded-lg bg-card shadow-sm overflow-hidden divide-y'>
