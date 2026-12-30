@@ -19,7 +19,6 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("Submit clicked", email, password);
     if(password !== confirmPassword){
        setError("Passwords do not match.");
       return;

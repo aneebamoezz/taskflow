@@ -1,211 +1,271 @@
 import api from '@/api/axios';
-import { MoreVerticalIcon, PenIcon, Trash2 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { CalendarDays, CalendarPlus, CircleDashed, CircleUser, FolderKanban, History, MoreVertical, Pencil, Signal, Trash2, Users, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import toast from 'react-hot-toast';
+import TaskCode from './TaskCode';
 
-export default function TaskDetailModal({ task, onClose, onCommentAdded  }) {
-  
+const getInitials = (name) => name ? name.split(" ").map((word) => word[0]).join("").slice(0, 2).toUpperCase() : "?";
+const formatDate = (date) => new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+// "5 minutes ago", ek hafte se purana ho to poori date
+const timeAgo = (date) => {
+  const minutes = Math.floor((Date.now() - new Date(date)) / 60000);
+  const plural = (count, unit) => `${count} ${unit}${count === 1 ? "" : "s"} ago`;
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return plural(minutes, "minute");
+  if (minutes < 60 * 24) return plural(Math.floor(minutes / 60), "hour");
+  if (minutes < 60 * 24 * 7) return plural(Math.floor(minutes / (60 * 24)), "day");
+  return formatDate(date);
+};
+
+function Avatar({ name }) {
+  return (
+    <span className="w-6 h-6 shrink-0 rounded-full bg-purple-200 text-purple-600 flex items-center justify-center text-[10px] font-medium">
+      {getInitials(name)}
+    </span>
+  );
+}
+
+// Properties ki ek line: icon + label, phir value
+function Property({ icon: Icon, label, children }) {
+  return (
+    <div className="flex items-center min-h-9 text-sm">
+      <span className="w-36 shrink-0 flex items-center gap-2 text-muted-foreground">
+        <Icon size={15} /> {label}
+      </span>
+      <div className="flex-1 min-w-0">{children}</div>
+    </div>
+  );
+}
+
+export default function TaskDetailModal({ task, onClose, onCommentAdded }) {
+  const { user } = useAuth();
+  const isAdminOrOwner = ["owner", "admin"].includes(user?.role);
+
+  const [users, setUsers] = useState([]);
   const [commentText, setCommentText] = useState("");
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [editText, setEditText] = useState("");
   const [showAllComments, setShowAllComments] = useState(false);
   const [openCommentId, setOpenCommentId] = useState(null);
 
+  const isOpen = Boolean(task);
   useEffect(() => {
-    const handleClickOutside = () => setOpenCommentId(null);
-    document.addEventListener('click', handleClickOutside);
-    return () => document.removeEventListener('click', handleClickOutside)
-  }, []);
+    if (!isOpen) return;
+    const fetchUsers = async () => {
+      try {
+        const res = await api.get("/auth/users");
+        setUsers(res.data);
+      } catch (err) {
+        console.log("Error fetching users", err);
+      }
+    };
+    fetchUsers();
+  }, [isOpen]);
 
-  const handleDeleteComment = async (commentId) => {
-  try {
-    await api.delete(`/tasks/${task._id}/comments/${commentId}`);
-    setOpenCommentId(null);
-    onCommentAdded();
-  } catch (err) {
+  const showError = (err, fallback) => {
     console.log("Error:", err);
-  }
-}
+    toast.error(err.response?.data?.message || fallback);
+  };
 
-  const handleEditComment = async (commentId) => {
-  try {
-    await api.patch(`/tasks/${task._id}/comments/${commentId}`, { text: editText });
-    setEditingCommentId(null);
-    setEditText("");
-    onCommentAdded();
-  } catch (err) {
-    console.log("Error:", err);
-  }
-}
+  // Ek field badalne ke liye, maslan updateField({ status: "done" })
+  const updateField = async (changes) => {
+    try {
+      await api.put(`/tasks/${task._id}`, changes);
+      toast.success("Task updated!");
+      onCommentAdded();
+    } catch (err) {
+      showError(err, "Failed to update task");
+    }
+  };
 
-  const handelComment = async () => {
-    if (commentText === "") return;
-    
+  const handleAddComment = async () => {
+    if (!commentText.trim()) return toast.error("Comment cannot be empty");
     try {
       await api.post(`/tasks/${task._id}/comments`, { text: commentText });
       setCommentText("");
       onCommentAdded();
     } catch (err) {
-      console.log("Error:", err);
+      showError(err, "Failed to add comment");
     }
-  }
+  };
+
+  const handleEditComment = async (commentId) => {
+    if (!editText.trim()) return toast.error("Comment cannot be empty");
+    try {
+      await api.patch(`/tasks/${task._id}/comments/${commentId}`, { text: editText });
+      setEditingCommentId(null);
+      setEditText("");
+      onCommentAdded();
+    } catch (err) {
+      showError(err, "Failed to edit comment");
+    }
+  };
+
+  const handleDeleteComment = async (commentId) => {
+    try {
+      await api.delete(`/tasks/${task._id}/comments/${commentId}`);
+      setOpenCommentId(null);
+      onCommentAdded();
+    } catch (err) {
+      showError(err, "Failed to delete comment");
+    }
+  };
+
   if (!task) return null;
+
+  // Task banane wala "Task created" activity mein save hota hai
+  const creatorName = task.activity.find((a) => a.action === "Task created")?.user?.name;
+  const dueDate = task.dueDate?.slice(0, 10) || "";
+  const isOverdue = task.status !== "done" && dueDate && dueDate < new Date().toLocaleDateString("en-CA");
+  const visibleComments = showAllComments ? task.comments : task.comments.slice(0, 3);
+  const fieldClass = "-ml-2 px-2 h-8 rounded-md bg-transparent hover:bg-accent outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer [&>option]:bg-card [&>option]:text-foreground";
+
   return (
-    <div onClick={onClose} className='fixed inset-0 bg-black/50 ml-auto z-50 backdrop-blur-sm'>
-      <div onClick={(e) => e.stopPropagation()} className='bg-card h-full w-full max-w-3xl ml-auto overflow-y-auto p-6 shadow-2xl border-l'>
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="font-semibold text-lg">{task.title}</h2>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground cursor-pointer">✕</button>
+    <div onClick={onClose} className="fixed inset-0 bg-black/50 z-50">
+      <div onClick={(e) => e.stopPropagation()} className="bg-card text-card-foreground h-full w-full max-w-3xl ml-auto overflow-y-auto shadow-2xl border-l">
+
+        {/* Ticket number */}
+        <div className="sticky top-0 z-30 bg-card border-b flex items-center justify-between px-6 h-12">
+          <TaskCode number={task.number} projectName={task.project?.name} />
+          <button aria-label="Close" onClick={onClose} className="ml-auto p-1 rounded text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer">
+            <X size={18} />
+          </button>
         </div>
-        <div className='grid grid-cols-3 gap-6'>
-          {/*right side*/}
-          <div className='col-span-2'>
-            <p className='text-xs text-muted-foreground font-bold mb-1 mt-2'>Description</p>
-            <div className='border rounded-md p-2'>
-              <p className='text-sm'>{task.description}</p>
-            </div>
-            <div>
-              <p className='text-xs text-muted-foreground font-bold mb-1 mt-2'>Status</p>
-              <div className='border rounded-md p-2'>
-                <p className='text-sm'>{task.status}</p>
-              </div>
-            </div>
-            <div className='mt-4 border-t pt-4'>
-              <p className='text-xs text-muted-foreground font-bold pb-3'>Activity</p>
+
+        <div className="px-6 py-5">
+          <h2 className="text-xl font-semibold capitalize break-words">{task.title}</h2>
+          <p className="mt-2 text-sm leading-6 whitespace-pre-line break-words first-letter:uppercase">{task.description}</p>
+          <p className="mt-4 flex items-center justify-end gap-1 text-xs text-muted-foreground">
+            <History size={13} /> Last updated {timeAgo(task.updatedAt)}
+          </p>
+
+          {/* Properties */}
+          <h3 className="mt-6 mb-2 text-sm font-semibold">Properties</h3>
+          <Property icon={CircleDashed} label="Status">
+            <select aria-label="Status" value={task.status} onChange={(e) => updateField({ status: e.target.value })} className={fieldClass}>
+              <option value="todo">To do</option>
+              <option value="inprogress">In Progress</option>
+              <option value="done">Completed</option>
+            </select>
+          </Property>
+          <Property icon={Users} label="Assignee">
+            <select aria-label="Assignee" value={task.assignedTo?._id || ""} onChange={(e) => updateField({ assignedTo: e.target.value || null })} className={`${fieldClass} max-w-full capitalize`}>
+              <option value="">Unassigned</option>
+              {/* Users load hone tak bhi mojooda naam dikhe */}
+              {task.assignedTo && !users.some((u) => u._id === task.assignedTo._id) && (
+                <option value={task.assignedTo._id}>{task.assignedTo.name}</option>
+              )}
+              {users.map((u) => <option key={u._id} value={u._id}>{u.name}</option>)}
+            </select>
+          </Property>
+          <Property icon={Signal} label="Priority">
+            <select aria-label="Priority" value={task.priority} onChange={(e) => updateField({ priority: e.target.value })}
+              className={`${fieldClass} font-medium ${task.priority === "high" ? "text-red-600" : task.priority === "med" ? "text-orange-600" : "text-green-600"}`}>
+              <option value="high">High</option>
+              <option value="med">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </Property>
+          <Property icon={FolderKanban} label="Project">
+            <span className="capitalize">{task.project?.name || "Unknown"}</span>
+          </Property>
+          <Property icon={CircleUser} label="Created by">
+            <span className="flex items-center gap-2"><Avatar name={creatorName} /> <span className="capitalize">{creatorName || "Unknown"}</span></span>
+          </Property>
+          <Property icon={CalendarDays} label="Due date">
+            {/* onBlur: date poori likhne ke baad hi save ho, har key par nahi */}
+            <input key={`${task._id}-${dueDate}`} type="date" aria-label="Due date" defaultValue={dueDate}
+              onBlur={(e) => { if (e.target.value && e.target.value !== dueDate) updateField({ dueDate: e.target.value }); }}
+              className={`${fieldClass} ${isOverdue ? "text-red-500" : ""}`} />
+          </Property>
+          <Property icon={CalendarPlus} label="Created">
+            <span>{formatDate(task.createdAt)}</span>
+          </Property>
+
+          {/* Activity */}
+          <h3 className="mt-8 mb-3 text-base font-semibold">Activity</h3>
+          <div className="space-y-3">
             {task.activity.map((activity) => (
-              <div key={activity._id} className='flex gap-2 mb-2'>
-                <span className='w-6 h-6 rounded-full bg-accent flex items-center justify-center text-xs font-bold flex-shrink-0'>
-                  {activity.user?.name?.charAt(0)}
-                </span>
-                <div>
-                  <p className='text-xs'>{activity.action}</p>
-                  <p className='text-xs text-muted-foreground'>
-                    {new Date(activity.createdAt).toLocaleDateString()}
-                  </p>
-                </div>
+              <div key={activity._id} className="flex items-center gap-2 text-xs">
+                <Avatar name={activity.user?.name} />
+                <p className="text-muted-foreground">
+                  <span className="font-medium text-foreground capitalize">{activity.user?.name || "Unknown"}</span>
+                  {" · "}{activity.action}{" · "}{timeAgo(activity.createdAt)}
+                </p>
               </div>
             ))}
-            </div>
           </div>
-          {/*left side*/}
-          <div>
-            <p className='text-xs text-muted-foreground font-bold mb-1'>PRIORITY</p>
-            <span className={`px-2 py-1 rounded text-xs font-medium ${task.priority === "high" ? "text-orange-600 bg-orange-100" :
-                task.priority === "med" ? "text-yellow-600 bg-yellow-100" :
-                  "text-blue-600 bg-blue-100"
-              }`}>
-              {task.priority}
-            </span>
 
-            <p className='text-xs text-muted-foreground font-bold mb-1 mt-3'>ASSIGNED TO</p>
-            <p className='text-sm'>
-              <span className='border font-bold text-purple-900 border-purple-900 rounded-full p-1 bg-accent'>AM</span> Aneeba
-            </p>
-
-            <p className='text-xs text-muted-foreground font-bold mb-1 mt-3'>PROJECT</p>
-            <p className='text-sm bg-accent font-bold rounded-sm pl-1'>{task.project.name}</p>
-
-            <p className='text-xs text-muted-foreground font-bold mb-1 mt-3'>DUE DATE</p>
-            <p className='text-sm text-red-500'>
-              {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : "No due date"}
-            </p>
-
-            <p className='text-xs text-muted-foreground font-bold mb-1 mt-3'>CREATED BY</p>
-            <p className='text-sm'>
-              <span className='border font-bold text-purple-900 border-purple-900 rounded-full p-1 bg-accent'>ZK</span> Zain K.
-            </p>
-
-            <p className='text-xs text-muted-foreground font-bold mb-1 mt-3'>CREATED</p>
-            <p className='text-sm'>
-              June 29, 2026
-            </p>
-          </div>
-        </div>
-            <div>
-              {(showAllComments ? task.comments : task.comments.slice(0, 3)).map((comment) => (
-                <div key={comment._id} className='border rounded-md mb-3 relative'>
-                  {/* Header */}
-                  <div className='flex items-center justify-between px-3 py-2 bg-accent/50 rounded-t-md border-b'>
-                    <div className='flex items-center gap-2'>
-                      <span className='w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center text-xs font-bold'>
-                        {comment.user?.name?.charAt(0)}
-                      </span>
-                      <p className='text-xs font-bold'>{comment.user?.name}</p>
-                      <p className='text-xs text-muted-foreground'>
-                        {new Date(comment.createdAt).toLocaleDateString()}
-                      </p>
-                    </div>
-                    {/* 3 dots */}
-                    <button onClick={(e) => {e.stopPropagation(); setOpenCommentId(openCommentId === comment._id ? null : comment._id)}}
-                      className="text-muted-foreground hover:text-foreground p-1 rounded hover:bg-accent">
-                      <MoreVerticalIcon size={14} />
-                    </button>
-                    {openCommentId === comment._id && (
-                      <>  
-                        <div 
-                            className='whitespace-pre-line fixed inset-0 z-10' 
-                            onClick={() => setOpenCommentId(null)}
-                          />
-                        <div className='absolute right-0 top-8 bg-card border rounded-md shadow-md z-20 w-28'>
-                          <div onClick={() => {setEditingCommentId(comment._id); setEditText(comment.text); setOpenCommentId(null)}} className='flex items-center px-3 py-2 hover:bg-accent gap-2 cursor-pointer'>
-                            <PenIcon size={12} />
-                            <span className='text-xs'>Edit</span>
-                          </div>
-                          <div onClick={() => handleDeleteComment(comment._id)} 
-                            className='flex items-center px-3 py-2 hover:bg-accent gap-2 cursor-pointer'>
-                            <Trash2 size={12} className='text-red-500' />
-                            <span className='text-xs text-red-500'>Delete</span>
-                          </div>
-                        </div>
-                      </>
+          {/* Comments */}
+          <h3 className="mt-8 mb-3 text-base font-semibold">Comments ({task.comments.length})</h3>
+          <div className="space-y-3">
+            {visibleComments.map((comment) => {
+              const isAuthor = comment.user?._id === user?.id;
+              return (
+                <div key={comment._id} className="border rounded-lg p-3 relative">
+                  <div className="flex items-center gap-2 text-xs">
+                    <Avatar name={comment.user?.name} />
+                    <span className="font-medium capitalize">{comment.user?.name || "Unknown"}</span>
+                    <span className="text-muted-foreground">{timeAgo(comment.createdAt)}</span>
+                    {/* Menu sirf likhne wale ya admin/owner ko */}
+                    {(isAuthor || isAdminOrOwner) && (
+                      <button aria-label="Comment options" onClick={() => setOpenCommentId(openCommentId === comment._id ? null : comment._id)}
+                        className="ml-auto text-muted-foreground hover:text-foreground p-1 rounded hover:bg-accent cursor-pointer">
+                        <MoreVertical size={14} />
+                      </button>
                     )}
                   </div>
-                  {/* Comment text */}
+
+                  {openCommentId === comment._id && (
+                    <>
+                      <div className="fixed inset-0 z-10" onClick={() => setOpenCommentId(null)} />
+                      <div className="absolute right-3 top-10 bg-card border rounded-md shadow-md z-20 w-28 overflow-hidden text-xs">
+                        {isAuthor && (
+                          <button onClick={() => { setEditingCommentId(comment._id); setEditText(comment.text); setOpenCommentId(null); }} className="w-full flex items-center gap-2 px-3 py-2 hover:bg-accent cursor-pointer">
+                            <Pencil size={12} /> Edit
+                          </button>
+                        )}
+                        <button onClick={() => handleDeleteComment(comment._id)} className="w-full flex items-center gap-2 px-3 py-2 text-red-500 hover:bg-accent cursor-pointer">
+                          <Trash2 size={12} /> Delete
+                        </button>
+                      </div>
+                    </>
+                  )}
+
                   {editingCommentId === comment._id ? (
-                    <div className='flex gap-2 p-2'>
-                      <input value={editText} onChange={(e) => setEditText(e.target.value)} 
-                      className='border rounded-md px-2 py-1 text-sm flex-1'
-                      />
-                      <button onClick={() => handleEditComment(comment._id)} className='bg-primary text-primary-foreground px-2 py-1 rounded text-xs'>Save</button>
-                      <button onClick={() => handleEditComment(comment._id)} className='border px-2 py-1 rounded text-xs'>Cancel</button>
+                    <div className="flex gap-2 mt-2">
+                      <input aria-label="Edit comment" value={editText} onChange={(e) => setEditText(e.target.value)} className="border rounded-md px-2 h-8 text-sm flex-1 bg-background" />
+                      <button onClick={() => handleEditComment(comment._id)} className="bg-primary text-primary-foreground px-3 h-8 rounded-md text-xs cursor-pointer">Save</button>
+                      <button onClick={() => { setEditingCommentId(null); setEditText(""); }} className="border px-3 h-8 rounded-md text-xs hover:bg-accent cursor-pointer">Cancel</button>
                     </div>
                   ) : (
-                    <p className='break-words text-sm px-3 py-2'>{comment.text}</p>
+                    <p className="mt-2 text-sm whitespace-pre-line break-words first-letter:uppercase">{comment.text}</p>
                   )}
                 </div>
-              ))}
-              {task.comments.length > 3 && (
-                <button 
-                  onClick={() => setShowAllComments(!showAllComments)}
-                  className='text-xs text-primary hover:underline mt-1 cursor-pointer'
-                >
-                  {showAllComments ? "Show less" : `Show ${task.comments.length - 3} more`}
-                </button>
-              )}
-            </div>
-          <div className='border rounded-md w-full p-2'>
-            <p className='text-xs text-muted-foreground font-bold pb-3'>Comments</p>
-              {/* Input box */}
-              <div className='flex gap-2 mt-3'>
-                <textarea 
-                  value={commentText} 
-                  onChange={(e) => setCommentText(e.target.value)}
-                  onInput={(e) => {
-                    e.target.style.height = 'auto';
-                    e.target.style.height = e.target.scrollHeight + 'px';
-                  }}
-                  placeholder='Add a comment...' 
-                  className='border rounded-md px-3 py-1.5 text-sm flex-1 resize-none overflow-hidden' 
-                  rows={1}
-                />
-                <button 
-                  onClick={handelComment} 
-                  className='bg-primary text-primary-foreground px-3 py-1.5 rounded-md text-sm cursor-pointer flex-shrink-0 self-end'
-                >
-                  Send
-                </button>
-              </div>
+              );
+            })}
+            {task.comments.length > 3 && (
+              <button onClick={() => setShowAllComments(!showAllComments)} className="text-xs text-primary hover:underline cursor-pointer">
+                {showAllComments ? "Show less" : `Show ${task.comments.length - 3} more`}
+              </button>
+            )}
           </div>
+
+          {/* Naya comment */}
+          <div className="mt-3 border rounded-lg p-2 focus-within:ring-2 focus-within:ring-primary/30">
+            <textarea aria-label="Add comment" placeholder="Add comment" rows={2} value={commentText}
+              onChange={(e) => setCommentText(e.target.value)}
+              className="w-full px-1 text-sm bg-transparent resize-none outline-none placeholder:text-muted-foreground" />
+            <div className="flex justify-end">
+              <button onClick={handleAddComment} disabled={!commentText.trim()} className="bg-primary text-primary-foreground px-3 h-8 rounded-md text-xs font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                Comment
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
-  )
+  );
 }

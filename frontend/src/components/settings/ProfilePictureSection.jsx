@@ -17,7 +17,10 @@ export default function ProfilePictureSection() {
 
   const handleFileChange = async (e) => {
     const file = e.target.files[0];
+    e.target.value = ""; // wahi file dobara chunne par bhi onChange chale
     if (!file) return;
+    if (!["image/jpeg", "image/png", "image/gif"].includes(file.type)) return toast.error("Only JPG, PNG or GIF allowed");
+    if (file.size > 2 * 1024 * 1024) return toast.error("Photo must be smaller than 2MB");
 
     const formData = new FormData();
     formData.append("avatar", file);
@@ -37,7 +40,7 @@ export default function ProfilePictureSection() {
     }
   };
 
-  const handleRemovePhoto = async (e, id) => {
+  const handleRemovePhoto = async () => {
 
     const confirmed = await confirmAction("Are you sure you want to remove your profile photo?");
     if(!confirmed) return;
@@ -61,13 +64,13 @@ export default function ProfilePictureSection() {
           {user?.avatar ? (
             <img src={user.avatar} alt="avatar" className='w-full h-full object-cover' />
           ) : (
-            "AM"
+            user?.name?.charAt(0).toUpperCase()
           )}
         </div>
 
         <input
           type="file"
-          accept="image/*"
+          accept="image/jpeg,image/png,image/gif"
           ref={fileInputRef}
           onChange={handleFileChange}
           className='hidden'
@@ -81,7 +84,7 @@ export default function ProfilePictureSection() {
           {uploading ? "Uploading..." : "Upload new photo"}
         </button>
 
-        <button onClick={handleRemovePhoto} className=' border border-red-500 rounded-md px-3 py-1.5 text-sm cursor-pointer text-red-500 hover:bg-red-100'>Remove photo</button>
+        {user?.avatar && <button onClick={handleRemovePhoto} className=' border border-red-500 rounded-md px-3 py-1.5 text-sm cursor-pointer text-red-500 hover:bg-red-100'>Remove photo</button>}
       </div>
       <p className='text-xs text-muted-foreground mt-3'>JPG, PNG or GIF · Max 2MB</p>
     </div>

@@ -3,9 +3,12 @@ import { useState } from 'react'
 
 const AuthContext = createContext();
 
+// Login "id" bhejta hai, baqi endpoints "_id". Hum hamesha "id" rakhte hain.
+const withId = (user) => user ? { ...user, id: user.id || user._id } : null;
+
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(
-        JSON.parse(localStorage.getItem("user")) ||  null
+        withId(JSON.parse(localStorage.getItem("user")))
     );
 
     const [token, setToken] = useState(
@@ -27,8 +30,9 @@ export const AuthProvider = ({ children }) => {
     }
     
     const updateUser = (updatedUser) => {
-        setUser(updatedUser);
-        localStorage.setItem("user", JSON.stringify(updatedUser))
+        const newUser = withId(updatedUser);
+        setUser(newUser);
+        localStorage.setItem("user", JSON.stringify(newUser))
     }
 
     return (

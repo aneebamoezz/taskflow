@@ -5,7 +5,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDown, ChevronRight, Plus, LayoutDashboard, FolderKanban, Users, Settings, LogOut } from 'lucide-react'
 
-export default function Sidebar({ onAddProject }) {
+export default function Sidebar({ onAddProject, refreshKey }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -26,7 +26,7 @@ export default function Sidebar({ onAddProject }) {
       }
     }
     fetchProjects();
-  }, []);
+  }, [refreshKey]);
 
   // Click outside se dropdown band karo
   useEffect(() => {
@@ -99,7 +99,7 @@ export default function Sidebar({ onAddProject }) {
                   <button
                     key={project._id}
                     onClick={() => navigate(`/projects/${project._id}/tasks`)}
-                    className={`text-left font-medium text-sm px-2 py-1.5 rounded-md hover:bg-accent truncate w-full ${
+                    className={`text-left capitalize font-medium text-sm px-2 py-1.5 rounded-md hover:bg-accent truncate w-full ${
                       location.pathname.includes(project._id) ? "bg-accent font-medium" : ""
                     }`}
                   >
@@ -137,7 +137,7 @@ export default function Sidebar({ onAddProject }) {
             )}
           </div>
           <div className="flex-1 text-left overflow-hidden">
-            <p className="text-sm font-medium truncate">{user?.name}</p>
+            <p className="text-sm font-medium truncate capitalize">{user?.name}</p>
             <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
           </div>
           <ChevronDown

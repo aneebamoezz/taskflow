@@ -16,23 +16,29 @@ export default function Layout() {
   const [showNewProject, setShowNewProject] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0)
 
+  // key badalti hai to Sidebar projects dobara mangwata hai
+  const refreshProjects = () => setRefreshKey((key) => key + 1);
+
   return (
     <div className='flex h-screen'>
       {/* left */}
       <div>
-        <Sidebar onAddProject={() => setShowNewProject(true)} />
+        <Sidebar refreshKey={refreshKey} onAddProject={() => setShowNewProject(true)} />
       </div>
       {/* right + header + content */}
       <div className='flex flex-1 flex-col'>
         <Header {...headerConfig} />
         <main className='flex-1 p-6 overflow-auto'>
-          <Outlet context={{ setHeaderConfig }} />
+          <Outlet context={{ setHeaderConfig, refreshProjects }} />
         </main>
       </div>
       <NewProjectModal
         isOpen={showNewProject}
         onClose={() => setShowNewProject(false)}
-        onProjectCreated={() => headerConfig.onProjectCreated && headerConfig.onProjectCreated()}
+        onProjectCreated={() => {
+          refreshProjects();
+          headerConfig.onProjectCreated?.();
+        }}
         project={null}
       />
     </div>
