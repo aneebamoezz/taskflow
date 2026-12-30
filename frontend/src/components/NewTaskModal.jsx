@@ -2,6 +2,7 @@ import api from '@/api/axios';
 import { useEffect, useState } from 'react';
 import { CalendarDays, CircleDashed, FolderKanban, Signal, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getAssignableUsers } from '@/utils/assignableUsers';
 
 export default function NewTaskModal({ isOpen, onClose, onTaskCreated, task, project }) {
     const [title, setTitle] = useState("");
@@ -10,7 +11,6 @@ export default function NewTaskModal({ isOpen, onClose, onTaskCreated, task, pro
     const [status, setStatus] = useState("todo");
     const [duedate, setDuedate] = useState("");
     const [assignedTo, setAssignedTo] = useState("");
-    const [users, setUsers] = useState([]);
     const [projects, setProjects] = useState([]);
     const [errors, setErrors] = useState({});
     const [createMore, setCreateMore] = useState(false);
@@ -21,9 +21,8 @@ export default function NewTaskModal({ isOpen, onClose, onTaskCreated, task, pro
 
         const fetchData = async () => {
             try {
-                const [usersRes, projectsRes] = await Promise.all([api.get("/auth/users"), api.get("/projects")]);
-                setUsers(usersRes.data);
-                setProjects(projectsRes.data);
+                const res = await api.get("/projects");
+                setProjects(res.data);
             } catch (error) {
                 console.log("Error fetching form data", error);
                 toast.error("Failed to load members");
@@ -52,7 +51,9 @@ export default function NewTaskModal({ isOpen, onClose, onTaskCreated, task, pro
     }, [task, isOpen]);
 
     const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD
-    const projectName = task?.project?.name || projects.find((p) => p._id === project?._id)?.name;
+    const currentProject = projects.find((p) => p._id === (task?.project?._id || project?._id));
+    const projectName = task?.project?.name || currentProject?.name;
+    const users = getAssignableUsers(currentProject);
 
     const validate = () => {
         const newErrors = {};
@@ -174,6 +175,10 @@ export default function NewTaskModal({ isOpen, onClose, onTaskCreated, task, pro
                                 <Users size={15} className="text-muted-foreground" />
                                 <select aria-label="Assignee" value={assignedTo} onChange={(e) => setAssignedTo(e.target.value)} className={`${pillInputClass} max-w-40`}>
                                     <option value="">Assignee</option>
+                                    {/* Purana assignee jo ab member nahi */}
+                                    {task?.assignedTo && !users.some((u) => u._id === task.assignedTo._id) && (
+                                        <option value={task.assignedTo._id}>{task.assignedTo.name}</option>
+                                    )}
                                     {users.map((u) => (
                                         <option key={u._id} value={u._id}>{u.name}</option>
                                     ))}

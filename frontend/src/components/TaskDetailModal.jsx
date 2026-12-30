@@ -3,6 +3,7 @@ import { useAuth } from '@/context/AuthContext';
 import { CalendarDays, CalendarPlus, CircleDashed, CircleUser, FolderKanban, History, MoreVertical, Pencil, Signal, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
+import { getAssignableUsers } from '@/utils/assignableUsers';
 import TaskCode from './TaskCode';
 
 const getInitials = (name) => name ? name.split(" ").map((word) => word[0]).join("").slice(0, 2).toUpperCase() : "?";
@@ -43,7 +44,7 @@ export default function TaskDetailModal({ task, onClose, onCommentAdded }) {
   const { user } = useAuth();
   const isAdminOrOwner = ["owner", "admin"].includes(user?.role);
 
-  const [users, setUsers] = useState([]);
+  const [projects, setProjects] = useState([]);
   const [commentText, setCommentText] = useState("");
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [editText, setEditText] = useState("");
@@ -53,15 +54,15 @@ export default function TaskDetailModal({ task, onClose, onCommentAdded }) {
   const isOpen = Boolean(task);
   useEffect(() => {
     if (!isOpen) return;
-    const fetchUsers = async () => {
+    const fetchProjects = async () => {
       try {
-        const res = await api.get("/auth/users");
-        setUsers(res.data);
+        const res = await api.get("/projects");
+        setProjects(res.data);
       } catch (err) {
-        console.log("Error fetching users", err);
+        console.log("Error fetching projects", err);
       }
     };
-    fetchUsers();
+    fetchProjects();
   }, [isOpen]);
 
   const showError = (err, fallback) => {
@@ -117,6 +118,7 @@ export default function TaskDetailModal({ task, onClose, onCommentAdded }) {
 
   // Task banane wala "Task created" activity mein save hota hai
   const creatorName = task.activity.find((a) => a.action === "Task created")?.user?.name;
+  const users = getAssignableUsers(projects.find((p) => p._id === task.project?._id));
   const dueDate = task.dueDate?.slice(0, 10) || "";
   const isOverdue = task.status !== "done" && dueDate && dueDate < new Date().toLocaleDateString("en-CA");
   const visibleComments = showAllComments ? task.comments : task.comments.slice(0, 3);

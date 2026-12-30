@@ -3,7 +3,7 @@ import Task from "../models/Task.js";
 import Project from "../models/Project.js";
 import User from "../models/User.js";
 import { getNextTaskNumber } from "../models/Counter.js";
-import { canAccessProject, isAdminOrOwner } from "../utils/access.js";
+import { canAccessProject, canBeAssigned, isAdminOrOwner } from "../utils/access.js";
 import { validateComment, validateTask } from "../utils/validate.js";
 
 export async function getAllTask(req, res) {
@@ -100,6 +100,10 @@ export async function createTask (req, res) {
       return res.status(403).json({ message: "You do not have access to this project" });
     }
 
+    if (assignedTo && !canBeAssigned(assignedTo, taskProject)) {
+      return res.status(400).json({ message: "Assignee must be a member of this project" });
+    }
+
     const task = new Task({
       number: await getNextTaskNumber(),
       title,
@@ -138,12 +142,23 @@ export async function updateTask (req, res){
             return res.status(403).json({message: "You do not have permission to update this task"})
         }
 
+        let targetProject = taskProject
         // Task doosre project mein bhejna ho to us project tak bhi pohanch honi chahiye
         if(project && project.toString() !== task.project.toString()) {
             const newProject = await Project.findById(project)
             if(!newProject) return res.status(404).json({message: "Project not found"})
             if(!canAccessProject(req.user, newProject)) {
                 return res.status(403).json({message: "You do not have access to that project"})
+            }
+            targetProject = newProject
+        }
+
+        // Purana assignee waisa hi rahe to check nahi, sirf naya assignee ya naya project ho to
+        const newAssignee = assignedTo === undefined ? task.assignedTo : assignedTo
+        const assigneeChanged = newAssignee?.toString() !== task.assignedTo?.toString()
+        if(newAssignee && (assigneeChanged || targetProject !== taskProject)) {
+            if(!targetProject || !canBeAssigned(newAssignee, targetProject)) {
+                return res.status(400).json({message: "Assignee must be a member of this project"})
             }
         }
 
