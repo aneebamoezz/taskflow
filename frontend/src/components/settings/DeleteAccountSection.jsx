@@ -41,7 +41,7 @@ export default function DeleteAccountSection() {
           {isOwner ? "The owner account cannot be deleted." : "Permanently delete your account. Your projects and tasks will stay."}
         </p>
       </div>
-      <button type="button" disabled={isOwner} onClick={() => setShowModal(true)} className="shrink-0 border border-red-500 text-red-500 rounded-md px-3 h-9 text-sm font-medium cursor-pointer hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed">
+      <button type="button" disabled={isOwner} onClick={() => setShowModal(true)} className="shrink-0 border border-red-500 text-red-500 rounded-md px-3 h-9 text-sm font-medium cursor-pointer hover:bg-red-500/10 disabled:opacity-50 disabled:cursor-not-allowed">
         Delete account
       </button>
 

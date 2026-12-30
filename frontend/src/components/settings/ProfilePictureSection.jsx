@@ -84,7 +84,7 @@ export default function ProfilePictureSection() {
           {uploading ? "Uploading..." : "Upload new photo"}
         </button>
 
-        {user?.avatar && <button onClick={handleRemovePhoto} className=' border border-red-500 rounded-md px-3 py-1.5 text-sm cursor-pointer text-red-500 hover:bg-red-100'>Remove photo</button>}
+        {user?.avatar && <button onClick={handleRemovePhoto} className=' border border-red-500 rounded-md px-3 py-1.5 text-sm cursor-pointer text-red-500 hover:bg-red-500/10'>Remove photo</button>}
       </div>
       <p className='text-xs text-muted-foreground mt-3'>JPG, PNG or GIF · Max 2MB</p>
     </div>

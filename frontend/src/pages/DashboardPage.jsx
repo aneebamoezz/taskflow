@@ -175,7 +175,7 @@ export default function DashboardPage() {
                   <span>Progress</span>
                   <span>{getProgress(project._id)}%</span>
                 </div>
-                <div className="bg-gray-200 rounded-full h-1.5 overflow-hidden">
+                <div className="bg-muted rounded-full h-1.5 overflow-hidden">
                   <div className="bg-green-500 h-full rounded-full" style={{ width: `${getProgress(project._id)}%` }}></div>
                 </div>
 

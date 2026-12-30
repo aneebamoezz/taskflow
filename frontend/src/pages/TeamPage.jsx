@@ -5,11 +5,15 @@ import { confirmAction } from '@/utils/alert';
 import React, { useEffect, useState } from 'react'
 import toast from 'react-hot-toast';
 import NewProjectModal from '@/components/NewProjectModal';
+import AddMemberModal from '@/components/AddMemberModal';
 
 export default function TeamPage() {
     const { setHeaderConfig, refreshProjects } = useOutletContext();
 
     const [isOpenModal, setIsOpenModal] = useState(false);
+    const [showAddMember, setShowAddMember] = useState(false);
+    const { user: currentUser } = useAuth();
+    const canAddMember = ["owner", "admin"].includes(currentUser?.role);
 
     const fetchProjects = async () => {
         const projectData = await api.get("/projects");
@@ -17,16 +21,25 @@ export default function TeamPage() {
     };
 
     useEffect(() => {
-        setHeaderConfig({ title: "Team", onProjectCreated: fetchProjects, setIsOpenModal, actionButton: null, viewToggle: null });
-    }, []);
+        setHeaderConfig({
+            title: "Team",
+            onProjectCreated: fetchProjects,
+            setIsOpenModal,
+            viewToggle: null,
+            // Sirf admin/owner naya member bana sakte hain
+            actionButton: canAddMember ? (
+                <button onClick={() => setShowAddMember(true)} className="bg-primary text-primary-foreground rounded-md cursor-pointer px-3 py-1.5 text-sm m-2">
+                    + Add member
+                </button>
+            ) : null,
+        });
+    }, [canAddMember]);
 
 
     const [users, setUsers] = useState([]);
     const [tasks, setTasks] = useState([]);
     const [projects, setProjects] = useState([]);
     const [selectedMember, setSelectedMember] = useState(null);
-
-    const { user: currentUser } = useAuth();
 
     useEffect(() => {
         const fetchData = async () => {
@@ -166,6 +179,11 @@ export default function TeamPage() {
                 </div>
             </div>
         )}
+        <AddMemberModal
+            isOpen={showAddMember}
+            onClose={() => setShowAddMember(false)}
+            onMemberAdded={(newUser) => setUsers((prev) => [...prev, newUser])}
+        />
         <NewProjectModal
             isOpen={isOpenModal}
             onClose={() => setIsOpenModal(false)}

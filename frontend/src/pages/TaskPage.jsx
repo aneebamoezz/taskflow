@@ -31,7 +31,8 @@ export default function TaskPage() {
       return res.data;
     } catch (error) {
       console.log("Error fetching tasks", error);
-      toast.error("Failed to load tasks");
+      setTasks([]);
+      toast.error(error.response?.data?.message || "Failed to load tasks");
       return null;
     }
   }
@@ -167,11 +168,11 @@ export default function TaskPage() {
 
       {view === "kanban" && (
         <div className="grid grid-cols-3 gap-4">
-          <div className="bg-gray-100 rounded-lg p-3 min-h-[400px]">
+          <div className="bg-muted rounded-lg p-3 min-h-[400px]">
             <div className="flex items-center gap-2 mb-3">
               <span className="w-2 h-2 rounded-full bg-gray-400"></span>
               <h3 className="font-medium text-sm">To do</h3>
-              <span className="bg-white text-xs px-2 py-0.5 rounded-full">{todo.length}</span>
+              <span className="bg-card text-xs px-2 py-0.5 rounded-full">{todo.length}</span>
             </div>
             {todo.map((task) => <TaskCard key={task._id} task={task} />)}
             <button onClick={() => setShowModal(true)} className="w-full text-left text-sm px-3 py-2 text-muted-foreground hover:bg-accent rounded-md mt-2">
@@ -179,11 +180,11 @@ export default function TaskPage() {
             </button>
           </div>
 
-          <div className="bg-gray-100 rounded-lg p-3 min-h-[400px]">
+          <div className="bg-muted rounded-lg p-3 min-h-[400px]">
             <div className="flex items-center gap-2 mb-3">
               <span className="w-2 h-2 rounded-full bg-yellow-400"></span>
               <h3 className="font-medium text-sm">In Progress</h3>
-              <span className="bg-white text-xs px-2 py-0.5 rounded-full">{inProgress.length}</span>
+              <span className="bg-card text-xs px-2 py-0.5 rounded-full">{inProgress.length}</span>
             </div>
             {inProgress.map((task) => <TaskCard key={task._id} task={task} />)}
             <button onClick={() => setShowModal(true)} className="w-full text-left text-sm px-3 py-2 text-muted-foreground hover:bg-accent rounded-md mt-2">
@@ -191,11 +192,11 @@ export default function TaskPage() {
             </button>
           </div>
 
-          <div className="bg-gray-100 rounded-lg p-3 min-h-[400px]">
+          <div className="bg-muted rounded-lg p-3 min-h-[400px]">
             <div className="flex items-center gap-2 mb-3">
               <span className="w-2 h-2 rounded-full bg-green-500"></span>
               <h3 className="font-medium text-sm">Completed</h3>
-              <span className="bg-white text-xs px-2 py-0.5 rounded-full">{completed.length}</span>
+              <span className="bg-card text-xs px-2 py-0.5 rounded-full">{completed.length}</span>
             </div>
             {completed.map((task) => <TaskCard key={task._id} task={task} />)}
             <button onClick={() => setShowModal(true)} className="w-full text-left text-sm px-3 py-2 text-muted-foreground hover:bg-accent rounded-md mt-2">

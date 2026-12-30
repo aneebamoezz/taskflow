@@ -133,7 +133,7 @@ export default function ProjectPage() {
                   </div>
                 </div>
                 <p className="text-sm text-muted-foreground mt-1 first-letter:uppercase">{project.description}</p>
-                <div className="bg-gray-200 rounded-full h-2 mt-3">
+                <div className="bg-muted rounded-full h-2 mt-3">
                   <div className="bg-green-500 h-2 rounded-full w-1/4"></div>
                 </div>
                 <div className="mt-2 flex items-center justify-between">
