@@ -4,7 +4,7 @@ import { CalendarDays, CircleDashed, FolderKanban, Signal, Users } from 'lucide-
 import toast from 'react-hot-toast';
 import { getAssignableUsers } from '@/utils/assignableUsers';
 
-export default function NewTaskModal({ isOpen, onClose, onTaskCreated, task, project }) {
+export default function NewTaskModal({ isOpen, onClose, onTaskCreated, task, project, defaultStatus = "todo" }) {
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [priority, setPriority] = useState("high");
@@ -43,12 +43,12 @@ export default function NewTaskModal({ isOpen, onClose, onTaskCreated, task, pro
             setTitle("");
             setDescription("");
             setPriority("high");
-            setStatus("todo");
+            setStatus(defaultStatus);
             setDuedate("");
             setAssignedTo("");
         }
         setErrors({});
-    }, [task, isOpen]);
+    }, [task, isOpen, defaultStatus]);
 
     const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD
     const currentProject = projects.find((p) => p._id === (task?.project?._id || project?._id));
