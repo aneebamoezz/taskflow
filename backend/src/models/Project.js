@@ -21,6 +21,10 @@ const projectSchema = new mongoose.Schema(
             ref: "User",
             required: true
         },
+        workspace: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Workspace"
+        },
         status: {
             type: String,
             enum: ["active", "review", "done", "hold"],
