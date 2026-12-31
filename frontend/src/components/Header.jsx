@@ -1,13 +1,22 @@
-import { BellIcon } from 'lucide-react';
+import { BellIcon, PanelLeft } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext'
 import React from 'react'
 
-export default function Header({ setIsOpenModal, title, actionButton, viewToggle }) {
+export default function Header({ setIsOpenModal, title, actionButton, viewToggle, onOpenSidebar }) {
   const { theme, toggleTheme } = useTheme();
 
   return (
     <div className='flex justify-between items-center px-4 min-h-14 border-b'>
-      <h1 className='text-xl font-medium'>{title}</h1>
+      <div className='flex items-center gap-3'>
+        {/* Only shown while the sidebar is closed */}
+        {onOpenSidebar && (
+          <button onClick={onOpenSidebar} aria-label="Open sidebar" title="Open sidebar"
+            className="text-muted-foreground hover:text-foreground p-1 rounded hover:bg-accent cursor-pointer">
+            <PanelLeft size={16} />
+          </button>
+        )}
+        <h1 className='text-xl font-medium'>{title}</h1>
+      </div>
       <div className='items-center flex gap-2'>
 
         <div>
