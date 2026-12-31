@@ -16,18 +16,25 @@ export default function Layout() {
   const [showNewProject, setShowNewProject] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0)
 
+  // Saved in localStorage so the sidebar stays closed after a page refresh
+  const [sidebarOpen, setSidebarOpen] = useState(localStorage.getItem("sidebarOpen") !== "false");
+  const changeSidebar = (open) => {
+    setSidebarOpen(open);
+    localStorage.setItem("sidebarOpen", open);
+  };
+
   // When the key changes, Sidebar fetches the projects again
   const refreshProjects = () => setRefreshKey((key) => key + 1);
 
   return (
     <div className='flex h-screen'>
       {/* left */}
-      <div>
-        <Sidebar refreshKey={refreshKey} onAddProject={() => setShowNewProject(true)} />
+      <div className={sidebarOpen ? '' : 'hidden'}>
+        <Sidebar onClose={() => changeSidebar(false)} refreshKey={refreshKey} onAddProject={() => setShowNewProject(true)} />
       </div>
       {/* right + header + content */}
       <div className='flex flex-1 flex-col'>
-        <Header {...headerConfig} />
+        <Header {...headerConfig} onOpenSidebar={sidebarOpen ? null : () => changeSidebar(true)} />
         <main className='flex-1 p-6 overflow-auto'>
           <Outlet context={{ setHeaderConfig, refreshProjects }} />
         </main>

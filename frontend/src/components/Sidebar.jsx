@@ -2,13 +2,15 @@ import api from '@/api/axios';
 import { useAuth } from '@/context/AuthContext'
 import { confirmAction } from '@/utils/alert';
 import React, { useEffect, useRef, useState } from 'react'
-import { NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { ChevronDown, ChevronRight, Plus, LayoutDashboard, FolderKanban, Users, Settings, LogOut } from 'lucide-react'
+import { NavLink, useNavigate } from 'react-router-dom'
+import { ChevronDown, ChevronRight, Plus, LayoutDashboard, FolderKanban, PanelLeft, Users, Settings, LogOut } from 'lucide-react'
 
-export default function Sidebar({ onAddProject, refreshKey }) {
+const linkClass = ({ isActive }) =>
+  `flex items-center gap-2 px-3 py-1.5 rounded-md text-sm ${isActive ? "bg-accent text-accent-foreground font-medium" : "hover:bg-accent/60"}`;
+
+export default function Sidebar({ onAddProject, refreshKey, onClose }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
 
   const [projects, setProjects] = useState([]);
   const [projectsOpen, setProjectsOpen] = useState(true);
@@ -48,79 +50,58 @@ export default function Sidebar({ onAddProject, refreshKey }) {
   }
 
   return (
-    <div className='w-64 h-screen bg-sidebar text-sidebar-foreground flex flex-col'>
+    <div className='w-64 h-screen bg-sidebar text-sidebar-foreground border-r flex flex-col'>
 
-      {/* Logo */}
-      <div className='px-4 py-4 border-b'>
+      {/* Logo and close button */}
+      <div className='flex items-center justify-between px-4 min-h-14 border-b'>
         <h1 className='text-lg font-bold'>TaskFlow</h1>
+        <button onClick={onClose} aria-label="Close sidebar" title="Close sidebar"
+          className="text-muted-foreground hover:text-foreground p-1 rounded hover:bg-accent cursor-pointer">
+          <PanelLeft size={16} />
+        </button>
       </div>
 
       {/* Nav */}
       <nav className='flex flex-col gap-0.5 p-2 flex-1 overflow-y-auto'>
-
-        {/* Dashboard */}
-        <NavLink to="/dashboard" className={({ isActive }) =>
-          `flex items-center gap-2 px-3 py-2 rounded-md text-sm ${isActive ? "bg-primary text-primary-foreground" : "hover:bg-accent"}`
-        }>
-          <LayoutDashboard size={15} />
+        <NavLink to="/dashboard" className={linkClass}>
+          <LayoutDashboard size={16} />
           Dashboard
         </NavLink>
-
-        <div className="my-1 border-t" />
-        
-
-        {/* Projects section */}
-        <div>
-          <div
-            className="flex items-center justify-between px-3 py-2 rounded-md hover:bg-accent cursor-pointer text-sm"
-            onClick={() => setProjectsOpen(!projectsOpen)}
-          >
-            <div className="flex items-center gap-2">
-              <FolderKanban size={15} />
-              <span className="font-medium">Projects</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <span
-                onClick={(e) => { e.stopPropagation(); onAddProject && onAddProject(); }}
-                className="hover:bg-accent-foreground/10 rounded p-0.5"
-              >
-                <Plus size={13} />
-              </span>
-              {projectsOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-            </div>
-          </div>
-
-          {projectsOpen && (
-            <div className="ml-4 flex flex-col gap-0.5 mt-0.5 border-l pl-2">
-              {projects.length === 0 ? (
-                <p className="text-xs text-muted-foreground px-2 py-1">No projects yet</p>
-              ) : (
-                projects.map((project) => (
-                  <button
-                    key={project._id}
-                    onClick={() => navigate(`/projects/${project._id}/tasks`)}
-                    className={`text-left capitalize font-medium text-sm px-2 py-1.5 rounded-md hover:bg-accent truncate w-full ${
-                      location.pathname.includes(project._id) ? "bg-accent font-medium" : ""
-                    }`}
-                  >
-                    {project.name}
-                  </button>
-                ))
-              )}
-            </div>
-          )}
-        </div>
-
-        <div className="my-1 border-t" />
-
-        {/* Team */}
-        <NavLink to="/team" className={({ isActive }) =>
-          `flex items-center gap-2 px-3 py-2 rounded-md text-sm ${isActive ? "bg-primary text-primary-foreground" : "hover:bg-accent"}`
-        }>
-          <Users size={15} />
+        {/* "end" keeps this link inactive while a single project is open */}
+        <NavLink to="/projects" end className={linkClass}>
+          <FolderKanban size={16} />
+          Projects
+        </NavLink>
+        <NavLink to="/team" className={linkClass}>
+          <Users size={16} />
           Team
         </NavLink>
 
+        {/* Projects list */}
+        <div className="flex items-center gap-1 mt-4 pl-3 pr-1 text-muted-foreground">
+          <button onClick={() => setProjectsOpen(!projectsOpen)} aria-expanded={projectsOpen}
+            className="flex flex-1 items-center justify-between py-1 text-xs font-medium hover:text-foreground cursor-pointer">
+            Your projects
+            {projectsOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+          </button>
+          <button onClick={() => onAddProject?.()} aria-label="Add project" title="Add project"
+            className="p-1 rounded hover:bg-accent hover:text-foreground cursor-pointer">
+            <Plus size={14} />
+          </button>
+        </div>
+
+        {projectsOpen && (projects.length === 0 ? (
+          <p className="text-xs text-muted-foreground px-3 py-1">No projects yet</p>
+        ) : (
+          projects.map((project) => (
+            <NavLink key={project._id} to={`/projects/${project._id}/tasks`} className={linkClass}>
+              <span className="w-5 h-5 shrink-0 rounded bg-primary/15 text-primary flex items-center justify-center text-[11px] font-semibold">
+                {project.name?.charAt(0).toUpperCase()}
+              </span>
+              <span className="truncate capitalize">{project.name}</span>
+            </NavLink>
+          ))
+        ))}
       </nav>
 
       {/* Profile dropdown with Settings and Logout */}
