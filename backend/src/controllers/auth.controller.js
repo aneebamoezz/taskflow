@@ -8,6 +8,12 @@ export const registerUser = async (req, res) => {
     try {
         const {name, email, password} = req.body;
 
+        // Once the app has an owner, new accounts are only created from the Team page
+        const ownerExists = await User.exists({ role: "owner" });
+        if (ownerExists) {
+            return res.status(403).json({ message: "Registration is closed. Ask the owner to create your account." });
+        }
+
         if (typeof password !== "string" || password.length < 8) {
             return res.status(400).json({ message: "Password must be at least 8 characters" });
         }
@@ -123,6 +129,34 @@ export const createUser = async (req, res) => {
         res.status(201).json({ _id: user._id, name: user.name, email: user.email, role: user.role, createdAt: user.createdAt });
     } catch (error) {
         console.log("Error in createUser controller", error);
+        res.status(500).json({ message: "Internal server error" });
+    }
+}
+
+// Only the owner can change roles (route is protected by authorizeRoles)
+export const updateUserRole = async (req, res) => {
+    try {
+        const role = req.body?.role;
+        if (!["admin", "member"].includes(role)) {
+            return res.status(400).json({ message: "Invalid role" });
+        }
+
+        // Otherwise the app could be left with no owner
+        if (req.params.id === req.user.id) {
+            return res.status(400).json({ message: "You cannot change your own role" });
+        }
+
+        const user = await User.findById(req.params.id).select("-password");
+        if (!user) return res.status(404).json({ message: "User not found" });
+        if (user.role === "owner") {
+            return res.status(403).json({ message: "The owner's role cannot be changed" });
+        }
+
+        user.role = role;
+        await user.save();
+        res.status(200).json(user);
+    } catch (error) {
+        console.log("Error in updateUserRole controller", error);
         res.status(500).json({ message: "Internal server error" });
     }
 }
