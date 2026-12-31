@@ -11,13 +11,13 @@ const protect = async (req, res, next) => {
 
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-        // Read the role from the database, because the one in the token can be out of date
-        const user = await User.findById(decoded.id).select("role");
+        // Read the role and workspace from the database, never from the token or the request
+        const user = await User.findById(decoded.id).select("role workspace");
         if (!user) {
             return res.status(401).json({ message: "Not authorized, user not found" })
         }
 
-        req.user = { id: user.id, role: user.role };
+        req.user = { id: user.id, role: user.role, workspace: user.workspace?.toString() };
         next();
     } catch (error) {
         res.status(401).json({ message: "Not authorized, token failed" })
