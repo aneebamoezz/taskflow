@@ -6,7 +6,11 @@ import { validateProfile } from "../utils/validate.js"
 //register
 export const registerUser = async (req, res) => {
     try {
-        const {name, email, password} = req.body;   
+        const {name, email, password} = req.body;
+
+        if (typeof password !== "string" || password.length < 8) {
+            return res.status(400).json({ message: "Password must be at least 8 characters" });
+        }
 
         //check existing user
         const existingUser = await User.findOne({ email });

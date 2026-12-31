@@ -23,6 +23,10 @@ export default function RegisterPage() {
        setError("Passwords do not match.");
       return;
     }
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters");
+      return;
+    }
     setLoading(true);
     setError("");
     try {
@@ -31,7 +35,7 @@ export default function RegisterPage() {
         navigate("/dashboard");
     } catch (err) {
         console.log("Error:", err); 
-        setError("Invalid email or password");
+        setError(err.response?.data?.message || "Something went wrong. Please try again.");
     } finally {
         setLoading(false);
     }
@@ -91,7 +95,7 @@ export default function RegisterPage() {
                         /> */}
                       <div className="relative">
                           <input
-                              type={showPassword ? "text" : "password"}
+                              type={confirmShowPassword ? "text" : "password"}
                               placeholder="Confirm your password"
                               value={confirmPassword}
                               onChange={(e) => setConfirmPassword(e.target.value)}
@@ -117,7 +121,7 @@ export default function RegisterPage() {
                   <p className="mt-4 text-center text-sm">
                       Already have an account?{" "}
                       <Link to="/login" className="text-blue-600 hover:underline">
-                          Create Account
+                          Login
                       </Link>
                   </p>
               </div>
